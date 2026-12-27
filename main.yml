@@ -1,0 +1,63 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      THEOS: ${{ github.workspace }}/theos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate 4-inch launch image
+        run: |
+          python3 -c '
+          import struct, zlib
+          w, h = 640, 1136
+          raw = b"\x00" + b"\xff\xff\xff" * w
+          data = zlib.compress(raw * h, 9)
+          def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", data) + chunk(b"IEND", b"")
+          open("Resources/Default-568h@2x.png", "wb").write(png)
+          '
+
+      - name: Install dependencies and Theos
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot zip libtinfo5
+          git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+          rm -rf "$THEOS/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
+          printf '%s\n' '---' 'archs: [ armv7, armv7s, arm64 ]' 'platform: ios' 'install-name: /usr/lib/system/liblaunch.dylib' 'current-version: 765.1.8' 'exports:' '  - archs: [ armv7, armv7s, arm64 ]' '    symbols: [ _bootstrap_port ]' '...' > "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system/liblaunch.tbd"
+          printf '%s\n' '---' 'archs: [ armv7, armv7s, arm64 ]' 'platform: ios' 'install-name: /usr/lib/system/libunwind.dylib' 'current-version: 35.3' 'exports:' '  - archs: [ armv7, armv7s, arm64 ]' '    symbols: [ __Unwind_Backtrace, __Unwind_DeleteException, __Unwind_FindEnclosingFunction, __Unwind_Find_FDE, __Unwind_ForcedUnwind, __Unwind_GetCFA, __Unwind_GetDataRelBase, __Unwind_GetGR, __Unwind_GetIP, __Unwind_GetIPInfo, __Unwind_GetLanguageSpecificData, __Unwind_GetRegionStart, __Unwind_GetTextRelBase, __Unwind_RaiseException, __Unwind_Resume, __Unwind_Resume_or_Rethrow, __Unwind_SetGR, __Unwind_SetIP, __Unwind_SjLj_Register, __Unwind_SjLj_Resume, __Unwind_SjLj_Resume_or_Rethrow, __Unwind_SjLj_Unregister ]' '...' > "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system/libunwind.tbd"
+          mkdir -p "$THEOS/toolchain"
+          curl -fSL https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu22.04.tar.xz | tar -xJ -C "$THEOS/toolchain"
+          ln -sfn "$THEOS/toolchain/linux/iphone" "$THEOS/toolchain/swift"
+
+      - name: Build application
+        run: |
+          make clean
+          make DEBUG=0
+
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find .theos/obj -name "MyiOSCountry.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "MyiOSCountry.app not found!"
+            exit 1
+          fi
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -r MyiOSCountry.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyiOSCountry-ipa
+          path: MyiOSCountry.ipa
