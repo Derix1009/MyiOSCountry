@@ -12,18 +12,14 @@
 
 - (instancetype)initWithUser:(NSString *)withUser {
     self = [super initWithStyle:UITableViewStylePlain];
-    if (self) {
-        _withUser = [withUser copy];
-    }
+    if (self) { _withUser = [withUser copy]; }
     return self;
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = self.withUser;
-    if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
-        self.edgesForExtendedLayout = UIRectEdgeNone;
-    }
+    if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     UIBarButtonItem *sendBtn = [[UIBarButtonItem alloc] initWithTitle:@"Написать" style:UIBarButtonItemStyleDone target:self action:@selector(sendTap)];
     UIBarButtonItem *refBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadChat)];
     self.navigationItem.rightBarButtonItems = @[sendBtn, refBtn];
@@ -32,16 +28,11 @@
     [self loadChat];
 }
 
-- (void)dealloc {
-    [[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)applyTheme {
-    [[ThemeManager shared] applyToTableView:self.tableView];
-}
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+- (void)applyTheme { [[ThemeManager shared] applyToTableView:self.tableView]; }
 
 - (void)loadChat {
-    [[ApiService sharedService] getImConversationWithUser:self.withUser start:0 limit:50 completion:^(NSArray *messages, NSInteger total, NSString *errorMessage) {
+    [[ApiService sharedService] getImConversationWithUser:self.withUser beforeTimestamp:0 limit:50 completion:^(NSArray *messages, NSString *errorMessage) {
         if (errorMessage) {
             [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
             return;
@@ -62,18 +53,13 @@
         NSString *text = [alertView textFieldAtIndex:0].text ?: @"";
         if (text.length == 0) return;
         [[ApiService sharedService] sendImToUser:self.withUser subject:@"Сообщение" message:text completion:^(BOOL success, NSString *errorMessage) {
-            if (!success) {
-                [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
-                return;
-            }
-            [self loadChat];
+            if (!success) [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
+            else [self loadChat];
         }];
     }
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return self.messages.count;
-}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.messages.count; }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     MICDM *dm = self.messages[indexPath.row];
@@ -96,7 +82,6 @@
     cell.backgroundColor = [tm cellBackgroundColor];
     cell.textLabel.textColor = [tm secondaryTextColor];
     cell.detailTextLabel.textColor = [tm textColor];
-
     MICDM *dm = self.messages[indexPath.row];
     cell.textLabel.text = [NSString stringWithFormat:@"%@ (%@)", dm.isMine ? @"Вы" : (dm.fromUser ?: self.withUser), [ApiService formatDate:dm.time]];
     cell.detailTextLabel.text = dm.body ?: @"";

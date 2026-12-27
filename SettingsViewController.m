@@ -1,39 +1,28 @@
 #import "SettingsViewController.h"
 #import "ThemeManager.h"
+#import "EditProfileViewController.h"
+#import "ApiService.h"
 
 @implementation SettingsViewController
 
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Настройки";
-    if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
-        self.edgesForExtendedLayout = UIRectEdgeNone;
-    }
+    if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
     [self applyTheme];
 }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+- (void)applyTheme { [[ThemeManager shared] applyToTableView:self.tableView]; }
 
-- (void)dealloc {
-    [[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)applyTheme {
-    [[ThemeManager shared] applyToTableView:self.tableView];
-}
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 3;
-}
-
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     if (section == 0) return @"Стиль и дизайн";
     if (section == 1) return @"Тема";
-    return @"Настройки профиля";
+    return @"Профиль";
 }
-
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0 || section == 1) return 2;
-    return 1;
+    return (section < 2) ? 2 : 1;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -42,26 +31,17 @@
     cell.backgroundColor = [tm cellBackgroundColor];
     cell.textLabel.textColor = [tm textColor];
     cell.detailTextLabel.textColor = [tm secondaryTextColor];
-
     if (indexPath.section == 0) {
-        if (indexPath.row == 0) {
-            cell.textLabel.text = @"Современный (iOS 7+)";
-            cell.accessoryType = (tm.designStyle == MICDesignStyleModern) ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-        } else {
-            cell.textLabel.text = @"Скевоморфизм (iOS 6)";
-            cell.accessoryType = (tm.designStyle == MICDesignStyleSkeuomorphic) ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-        }
+        cell.textLabel.text = (indexPath.row == 0) ? @"Современный (iOS 7+)" : @"Скевоморфизм (iOS 6)";
+        BOOL sel = (indexPath.row == 0) ? (tm.designStyle == MICDesignStyleModern) : (tm.designStyle == MICDesignStyleSkeuomorphic);
+        cell.accessoryType = sel ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     } else if (indexPath.section == 1) {
-        if (indexPath.row == 0) {
-            cell.textLabel.text = @"Светлая";
-            cell.accessoryType = (tm.colorTheme == MICColorThemeLight) ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-        } else {
-            cell.textLabel.text = @"Тёмная";
-            cell.accessoryType = (tm.colorTheme == MICColorThemeDark) ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-        }
+        cell.textLabel.text = (indexPath.row == 0) ? @"Светлая" : @"Тёмная";
+        BOOL sel = (indexPath.row == 0) ? (tm.colorTheme == MICColorThemeLight) : (tm.colorTheme == MICColorThemeDark);
+        cell.accessoryType = sel ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     } else {
-        cell.textLabel.text = @"Смена ника, пароля, аватарки";
-        cell.detailTextLabel.text = @"Открыть настройки профиля на сайте";
+        cell.textLabel.text = @"Редактировать профиль и пароль";
+        cell.detailTextLabel.text = @"Имя, город, подпись, смена пароля";
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
     return cell;
@@ -75,7 +55,12 @@
     } else if (indexPath.section == 1) {
         tm.colorTheme = (indexPath.row == 0) ? MICColorThemeLight : MICColorThemeDark;
     } else {
-        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"http://myintcountry.ru/index.php?action=profile"]];
+        if (![[ApiService sharedService] isLoggedIn]) {
+            [[[UIAlertView alloc] initWithTitle:@"Вход" message:@"Сначала войдите в аккаунт" delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
+            return;
+        }
+        EditProfileViewController *vc = [[EditProfileViewController alloc] initWithStyle:UITableViewStyleGrouped];
+        [self.navigationController pushViewController:vc animated:YES];
     }
 }
 
