@@ -1,0 +1,12 @@
+TARGET := iphone:clang:10.3:6.0
+ARCHS := armv7 arm64
+
+include $(THEOS)/makefiles/common.mk
+
+APPLICATION_NAME = MyiOSCountry
+
+MyiOSCountry_FILES = main.m AppDelegate.m Models.m ApiService.m BoardsViewController.m ThreadsViewController.m MessagesViewController.m DialogsViewController.m ChatViewController.m ProfileViewController.m
+MyiOSCountry_FRAMEWORKS = UIKit Foundation CoreGraphics
+MyiOSCountry_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
+
+include $(THEOS_MAKE_PATH)/application.mk
