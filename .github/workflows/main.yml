@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       THEOS: ${{ github.workspace }}/theos
 
@@ -15,10 +15,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Theos
-        uses: beerpiss/theos-action@v1
-        with:
-          theos-dir: ${{ github.workspace }}/theos
+      - name: Install dependencies and Theos
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot zip libtinfo5
+          git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+          rm -rf "$THEOS/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
+          mkdir -p "$THEOS/toolchain"
+          curl -fSL https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu22.04.tar.xz | tar -xJ -C "$THEOS/toolchain"
+          ln -sfn "$THEOS/toolchain/linux/iphone" "$THEOS/toolchain/swift"
 
       - name: Build application
         run: |
