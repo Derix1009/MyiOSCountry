@@ -31,7 +31,7 @@
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    CGFloat top = 12, bottom = 12, left = 12, right = 12;
+    CGFloat top = 10, bottom = 10, left = 10, right = 10;
     UIEdgeInsets ins = UIEdgeInsetsZero;
     SEL saSel = NSSelectorFromString(@"safeAreaInsets");
     if ([self.view respondsToSelector:saSel]) {
@@ -43,7 +43,8 @@
         [inv getReturnValue:&ins];
     }
     top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
-    self.bodyView.frame = CGRectMake(left, top, self.view.bounds.size.width - left - right, MIN(220, self.view.bounds.size.height - top - bottom));
+    CGFloat maxH = self.view.bounds.size.height - top - bottom;
+    self.bodyView.frame = CGRectMake(left, top, self.view.bounds.size.width - left - right, MIN(170.0, MAX(100.0, maxH)));
 }
 - (void)cancelTap {
     [self dismissViewControllerAnimated:YES completion:nil];
@@ -95,19 +96,19 @@
     footer.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
     UIButton *prevBtn = [UIButton buttonWithType:UIButtonTypeRoundedRect];
-    prevBtn.frame = CGRectMake(12, 8, 80, 32);
+    prevBtn.frame = CGRectMake(10, 8, 76, 32);
     [prevBtn setTitle:@"Назад" forState:UIControlStateNormal];
     [prevBtn addTarget:self action:@selector(prevPage) forControlEvents:UIControlEventTouchUpInside];
     [footer addSubview:prevBtn];
 
-    self.pageLabel = [[UILabel alloc] initWithFrame:CGRectMake(100, 8, self.view.bounds.size.width - 200, 32)];
+    self.pageLabel = [[UILabel alloc] initWithFrame:CGRectMake(92, 8, self.view.bounds.size.width - 184, 32)];
     self.pageLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.pageLabel.textAlignment = NSTextAlignmentCenter;
     self.pageLabel.font = [UIFont systemFontOfSize:13];
     [footer addSubview:self.pageLabel];
 
     UIButton *nextBtn = [UIButton buttonWithType:UIButtonTypeRoundedRect];
-    nextBtn.frame = CGRectMake(self.view.bounds.size.width - 92, 8, 80, 32);
+    nextBtn.frame = CGRectMake(self.view.bounds.size.width - 86, 8, 76, 32);
     nextBtn.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     [nextBtn setTitle:@"Вперёд" forState:UIControlStateNormal];
     [nextBtn addTarget:self action:@selector(nextPage) forControlEvents:UIControlEventTouchUpInside];
@@ -182,9 +183,9 @@
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     MICMessage *m = self.messages[indexPath.row];
-    CGFloat w = tableView.bounds.size.width - 24;
+    CGFloat w = MAX(200.0, tableView.bounds.size.width - 36.0);
     CGSize sz = [m.body ?: @"" sizeWithFont:[UIFont systemFontOfSize:14] constrainedToSize:CGSizeMake(w, 10000) lineBreakMode:NSLineBreakByWordWrapping];
-    return MAX(64.0, sz.height + 44.0);
+    return MAX(64.0, sz.height + 50.0);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {

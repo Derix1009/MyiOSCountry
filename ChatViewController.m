@@ -77,9 +77,9 @@
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     MICDM *dm = self.messages[indexPath.row];
-    CGFloat w = tableView.bounds.size.width - 24;
+    CGFloat w = MAX(200.0, tableView.bounds.size.width - 36.0);
     CGSize sz = [dm.body ?: @"" sizeWithFont:[UIFont systemFontOfSize:14] constrainedToSize:CGSizeMake(w, 10000) lineBreakMode:NSLineBreakByWordWrapping];
-    return MAX(54.0, sz.height + 36.0);
+    return MAX(54.0, sz.height + 42.0);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {

@@ -106,6 +106,7 @@
     cell.backgroundColor = [tm cellBackgroundColor];
     cell.textLabel.textColor = [tm textColor];
     cell.detailTextLabel.textColor = [tm secondaryTextColor];
+    cell.detailTextLabel.adjustsFontSizeToFitWidth = YES;
 
     if (indexPath.section == 0) {
         if (![[ApiService sharedService] isLoggedIn]) {

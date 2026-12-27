@@ -41,7 +41,7 @@
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    CGFloat top = 12, bottom = 12, left = 12, right = 12;
+    CGFloat top = 10, bottom = 10, left = 10, right = 10;
     UIEdgeInsets ins = UIEdgeInsetsZero;
     SEL saSel = NSSelectorFromString(@"safeAreaInsets");
     if ([self.view respondsToSelector:saSel]) {
@@ -54,9 +54,10 @@
     }
     top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
     CGFloat w = self.view.bounds.size.width - left - right;
-    CGFloat h = MIN(220, self.view.bounds.size.height - top - bottom - 56);
-    self.subjectField.frame = CGRectMake(left, top, w, 36);
-    self.bodyView.frame = CGRectMake(left, top + 46, w, MAX(100, h));
+    CGFloat maxH = self.view.bounds.size.height - top - bottom - 54;
+    CGFloat bodyH = MIN(150.0, MAX(90.0, maxH));
+    self.subjectField.frame = CGRectMake(left, top, w, 34);
+    self.bodyView.frame = CGRectMake(left, top + 42, w, bodyH);
 }
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
     [self.bodyView becomeFirstResponder];
@@ -105,6 +106,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = self.board.name;
+    self.tableView.rowHeight = 62.0;
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
         self.edgesForExtendedLayout = UIRectEdgeNone;
     }
@@ -165,6 +167,10 @@
     return self.threads.count + (self.hasMore ? 1 : 0);
 }
 
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    return (indexPath.row >= (NSInteger)self.threads.count) ? 46.0 : 62.0;
+}
+
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
     if (indexPath.row >= (NSInteger)self.threads.count) {
@@ -184,6 +190,9 @@
     if (!cell) {
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellId];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.textLabel.font = [UIFont systemFontOfSize:15];
+        cell.textLabel.numberOfLines = 2;
+        cell.detailTextLabel.font = [UIFont systemFontOfSize:12];
     }
     cell.backgroundColor = [tm cellBackgroundColor];
     cell.textLabel.textColor = [tm textColor];
