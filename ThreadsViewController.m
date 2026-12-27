@@ -42,10 +42,17 @@
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGFloat top = 12, bottom = 12, left = 12, right = 12;
-    if ([self.view respondsToSelector:@selector(safeAreaInsets)]) {
-        UIEdgeInsets ins = self.view.safeAreaInsets;
-        top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
+    UIEdgeInsets ins = UIEdgeInsetsZero;
+    SEL saSel = NSSelectorFromString(@"safeAreaInsets");
+    if ([self.view respondsToSelector:saSel]) {
+        NSMethodSignature *sig = [self.view methodSignatureForSelector:saSel];
+        NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+        [inv setSelector:saSel];
+        [inv setTarget:self.view];
+        [inv invoke];
+        [inv getReturnValue:&ins];
     }
+    top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
     CGFloat w = self.view.bounds.size.width - left - right;
     CGFloat h = MIN(220, self.view.bounds.size.height - top - bottom - 56);
     self.subjectField.frame = CGRectMake(left, top, w, 36);
