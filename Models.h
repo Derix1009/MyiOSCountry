@@ -22,6 +22,7 @@
 @property (copy, nonatomic) NSString *icon;
 @property (assign, nonatomic) BOOL isLocked;
 @property (copy, nonatomic) NSString *lastPoster;
+@property (copy, nonatomic) NSString *url;
 @end
 
 @interface MICMessage : NSObject
@@ -29,14 +30,13 @@
 @property (assign, nonatomic) NSInteger position;
 @property (copy, nonatomic) NSString *subject;
 @property (copy, nonatomic) NSString *poster;
+@property (copy, nonatomic) NSString *posterUsername;
 @property (assign, nonatomic) NSInteger posterRep;
 @property (copy, nonatomic) NSString *posterGroup;
 @property (strong, nonatomic) NSDate *postTime;
 @property (copy, nonatomic) NSString *icon;
 @property (copy, nonatomic) NSString *body;
-@property (copy, nonatomic) NSString *avatar;
-@property (copy, nonatomic) NSString *avatarUrl;
-@property (assign, nonatomic) BOOL noSmiley;
+@property (copy, nonatomic) NSString *url;
 @end
 
 @interface MICMessagePage : NSObject
@@ -45,6 +45,7 @@
 @end
 
 @interface MICProfile : NSObject
+@property (copy, nonatomic) NSString *username;
 @property (copy, nonatomic) NSString *name;
 @property (copy, nonatomic) NSString *email;
 @property (assign, nonatomic) NSInteger posts;
@@ -57,8 +58,6 @@
 @property (copy, nonatomic) NSString *gender;
 @property (copy, nonatomic) NSString *personalText;
 @property (copy, nonatomic) NSString *signature;
-@property (copy, nonatomic) NSString *avatar;
-@property (copy, nonatomic) NSString *avatarUrl;
 @property (assign, nonatomic) BOOL hideEmail;
 @end
 
@@ -79,4 +78,52 @@
 @property (strong, nonatomic) NSDate *time;
 @property (assign, nonatomic) BOOL isRead;
 @property (assign, nonatomic) BOOL isMine;
+@end
+
+@interface MICFeedPost : NSObject
+@property (assign, nonatomic) NSInteger postId;
+@property (copy, nonatomic) NSString *source;
+@property (copy, nonatomic) NSString *user;
+@property (copy, nonatomic) NSString *title;
+@property (copy, nonatomic) NSString *message;
+@property (strong, nonatomic) NSDate *createdAt;
+@property (assign, nonatomic) NSInteger views;
+@property (assign, nonatomic) NSInteger commentCount;
+@property (copy, nonatomic) NSString *groupName;
+@property (assign, nonatomic) NSInteger groupId;
+@property (copy, nonatomic) NSString *url;
+@end
+
+@interface MICBlogComment : NSObject
+@property (assign, nonatomic) NSInteger commentId;
+@property (copy, nonatomic) NSString *user;
+@property (copy, nonatomic) NSString *message;
+@property (strong, nonatomic) NSDate *createdAt;
+@end
+
+@interface MICGroup : NSObject
+@property (assign, nonatomic) NSInteger groupId;
+@property (copy, nonatomic) NSString *name;
+@property (copy, nonatomic) NSString *groupDescription;
+@property (copy, nonatomic) NSString *owner;
+@property (assign, nonatomic) BOOL isPublic;
+@property (assign, nonatomic) NSInteger members;
+@property (copy, nonatomic) NSString *myRole;
+@end
+
+@interface MICNotification : NSObject
+@property (copy, nonatomic) NSString *uniqueId;
+@property (copy, nonatomic) NSString *source;
+@property (copy, nonatomic) NSString *refId;
+@property (copy, nonatomic) NSString *title;
+@property (copy, nonatomic) NSString *fromUser;
+@property (strong, nonatomic) NSDate *eventTime;
+@property (assign, nonatomic) BOOL isRead;
+@property (copy, nonatomic) NSString *url;
+@end
+
+@interface MICFriend : NSObject
+@property (copy, nonatomic) NSString *username;
+@property (copy, nonatomic) NSString *realName;
+@property (assign, nonatomic) BOOL isOnline;
 @end

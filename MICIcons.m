@@ -2,25 +2,36 @@
 
 @implementation MICIcons
 
++ (UIImage *)feedIcon {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    [[UIColor blackColor] setStroke];
+    [[UIColor blackColor] setFill];
+    UIBezierPath *page = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(3, 3, 18, 18) cornerRadius:2.5];
+    page.lineWidth = 1.8;
+    [page stroke];
+    [[UIBezierPath bezierPathWithRect:CGRectMake(6.5, 7, 11, 2)] fill];
+    [[UIBezierPath bezierPathWithRect:CGRectMake(6.5, 11, 11, 1.8)] fill];
+    [[UIBezierPath bezierPathWithRect:CGRectMake(6.5, 15, 7, 1.8)] fill];
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
 + (UIImage *)forumIcon {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
-    UIColor *c = [UIColor blackColor];
-    [c setStroke];
-    [c setFill];
+    [[UIColor blackColor] setStroke];
+    [[UIColor blackColor] setFill];
     UIBezierPath *bubble = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(2, 3, 20, 14) cornerRadius:3.5];
     bubble.lineWidth = 1.8;
     [bubble stroke];
-
     UIBezierPath *tail = [UIBezierPath bezierPath];
     [tail moveToPoint:CGPointMake(7, 17)];
     [tail addLineToPoint:CGPointMake(6, 21)];
     [tail addLineToPoint:CGPointMake(12, 17)];
     tail.lineWidth = 1.8;
     [tail stroke];
-
     [[UIBezierPath bezierPathWithRect:CGRectMake(6, 7.5, 12, 1.8)] fill];
     [[UIBezierPath bezierPathWithRect:CGRectMake(6, 11.5, 8, 1.8)] fill];
-
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
     return img;
@@ -32,13 +43,37 @@
     UIBezierPath *rect = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(2, 5, 20, 14) cornerRadius:2.5];
     rect.lineWidth = 1.8;
     [rect stroke];
-
     UIBezierPath *flap = [UIBezierPath bezierPath];
     [flap moveToPoint:CGPointMake(2.5, 6)];
     [flap addLineToPoint:CGPointMake(12, 13.5)];
     [flap addLineToPoint:CGPointMake(21.5, 6)];
     flap.lineWidth = 1.8;
     [flap stroke];
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
++ (UIImage *)friendsIcon {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    [[UIColor blackColor] setStroke];
+    UIBezierPath *h1 = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(5, 4, 6.5, 6.5)];
+    h1.lineWidth = 1.7;
+    [h1 stroke];
+    UIBezierPath *b1 = [UIBezierPath bezierPath];
+    [b1 moveToPoint:CGPointMake(2.5, 19.5)];
+    [b1 addCurveToPoint:CGPointMake(14, 19.5) controlPoint1:CGPointMake(3.5, 13.5) controlPoint2:CGPointMake(13, 13.5)];
+    b1.lineWidth = 1.7;
+    [b1 stroke];
+
+    UIBezierPath *h2 = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(13.5, 5.5, 5.5, 5.5)];
+    h2.lineWidth = 1.6;
+    [h2 stroke];
+    UIBezierPath *b2 = [UIBezierPath bezierPath];
+    [b2 moveToPoint:CGPointMake(14.5, 14.5)];
+    [b2 addCurveToPoint:CGPointMake(21.5, 19.5) controlPoint1:CGPointMake(18, 14) controlPoint2:CGPointMake(21, 16)];
+    b2.lineWidth = 1.6;
+    [b2 stroke];
 
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
@@ -51,13 +86,11 @@
     UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(8, 3, 8, 8)];
     head.lineWidth = 1.8;
     [head stroke];
-
     UIBezierPath *body = [UIBezierPath bezierPath];
     [body moveToPoint:CGPointMake(4, 21)];
     [body addCurveToPoint:CGPointMake(20, 21) controlPoint1:CGPointMake(5, 13.5) controlPoint2:CGPointMake(19, 13.5)];
     body.lineWidth = 1.8;
     [body stroke];
-
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
     return img;
@@ -102,7 +135,6 @@
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
     [[UIColor colorWithRed:0.16 green:0.65 blue:0.89 alpha:1.0] setFill];
     [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(1, 1, 22, 22)] fill];
-
     [[UIColor whiteColor] setFill];
     UIBezierPath *plane = [UIBezierPath bezierPath];
     [plane moveToPoint:CGPointMake(5.5, 12.2)];
@@ -115,7 +147,6 @@
     [plane addLineToPoint:CGPointMake(8.4, 12.8)];
     [plane closePath];
     [plane fill];
-
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
     return img;
