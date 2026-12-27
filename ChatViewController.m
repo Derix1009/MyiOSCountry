@@ -1,6 +1,7 @@
 #import "ChatViewController.h"
 #import "ApiService.h"
 #import "Models.h"
+#import "ThemeManager.h"
 
 @interface ChatViewController () <UIAlertViewDelegate>
 @property (copy, nonatomic) NSString *withUser;
@@ -26,7 +27,17 @@
     UIBarButtonItem *sendBtn = [[UIBarButtonItem alloc] initWithTitle:@"Написать" style:UIBarButtonItemStyleDone target:self action:@selector(sendTap)];
     UIBarButtonItem *refBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadChat)];
     self.navigationItem.rightBarButtonItems = @[sendBtn, refBtn];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
+    [self applyTheme];
     [self loadChat];
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)applyTheme {
+    [[ThemeManager shared] applyToTableView:self.tableView];
 }
 
 - (void)loadChat {
@@ -81,6 +92,11 @@
         cell.detailTextLabel.font = [UIFont systemFontOfSize:14];
         cell.detailTextLabel.numberOfLines = 0;
     }
+    ThemeManager *tm = [ThemeManager shared];
+    cell.backgroundColor = [tm cellBackgroundColor];
+    cell.textLabel.textColor = [tm secondaryTextColor];
+    cell.detailTextLabel.textColor = [tm textColor];
+
     MICDM *dm = self.messages[indexPath.row];
     cell.textLabel.text = [NSString stringWithFormat:@"%@ (%@)", dm.isMine ? @"Вы" : (dm.fromUser ?: self.withUser), [ApiService formatDate:dm.time]];
     cell.detailTextLabel.text = dm.body ?: @"";

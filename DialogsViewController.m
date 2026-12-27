@@ -2,6 +2,7 @@
 #import "ApiService.h"
 #import "Models.h"
 #import "ChatViewController.h"
+#import "ThemeManager.h"
 
 @interface DialogsViewController () <UIAlertViewDelegate>
 @property (strong, nonatomic) NSArray *dialogs;
@@ -17,10 +18,21 @@
     }
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadDialogs)];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCompose target:self action:@selector(newDialogTap)];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
+    [self applyTheme];
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)applyTheme {
+    [[ThemeManager shared] applyToTableView:self.tableView];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self applyTheme];
     [self loadDialogs];
 }
 
@@ -71,6 +83,11 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellId];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
+    ThemeManager *tm = [ThemeManager shared];
+    cell.backgroundColor = [tm cellBackgroundColor];
+    cell.textLabel.textColor = [tm textColor];
+    cell.detailTextLabel.textColor = [tm secondaryTextColor];
+
     MICImDialog *d = self.dialogs[indexPath.row];
     cell.textLabel.text = d.unreadCount > 0 ? [NSString stringWithFormat:@"%@ (%ld)", d.withUser, (long)d.unreadCount] : d.withUser;
     cell.detailTextLabel.text = d.lastBodyPreview ?: d.lastSubject ?: @"";

@@ -1,8 +1,9 @@
 #import "ThreadsViewController.h"
 #import "ApiService.h"
 #import "MessagesViewController.h"
+#import "ThemeManager.h"
 
-@interface MICNewThreadVC : UIViewController
+@interface MICNewThreadVC : UIViewController <UITextFieldDelegate>
 @property (copy, nonatomic) NSString *boardId;
 @property (copy, nonatomic) void (^onCreated)(void);
 @property (strong, nonatomic) UITextField *subjectField;
@@ -13,26 +14,46 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Новая тема";
-    self.view.backgroundColor = [UIColor whiteColor];
+    ThemeManager *tm = [ThemeManager shared];
+    self.view.backgroundColor = [tm backgroundColor];
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
         self.edgesForExtendedLayout = UIRectEdgeNone;
     }
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancelTap)];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Создать" style:UIBarButtonItemStyleDone target:self action:@selector(sendTap)];
 
-    CGFloat w = self.view.bounds.size.width;
-    self.subjectField = [[UITextField alloc] initWithFrame:CGRectMake(12, 12, w - 24, 36)];
-    self.subjectField.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    self.subjectField = [[UITextField alloc] initWithFrame:CGRectZero];
     self.subjectField.borderStyle = UITextBorderStyleRoundedRect;
     self.subjectField.placeholder = @"Заголовок темы";
+    self.subjectField.backgroundColor = [tm cellBackgroundColor];
+    self.subjectField.textColor = [tm textColor];
+    self.subjectField.returnKeyType = UIReturnKeyNext;
+    self.subjectField.delegate = self;
     [self.view addSubview:self.subjectField];
 
-    self.bodyView = [[UITextView alloc] initWithFrame:CGRectMake(12, 58, w - 24, 200)];
-    self.bodyView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.bodyView = [[UITextView alloc] initWithFrame:CGRectZero];
     self.bodyView.font = [UIFont systemFontOfSize:15];
-    self.bodyView.layer.borderColor = [UIColor lightGrayColor].CGColor;
+    self.bodyView.backgroundColor = [tm cellBackgroundColor];
+    self.bodyView.textColor = [tm textColor];
+    self.bodyView.layer.borderColor = [tm secondaryTextColor].CGColor;
     self.bodyView.layer.borderWidth = 1.0;
     [self.view addSubview:self.bodyView];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGFloat top = 12, bottom = 12, left = 12, right = 12;
+    if ([self.view respondsToSelector:@selector(safeAreaInsets)]) {
+        UIEdgeInsets ins = self.view.safeAreaInsets;
+        top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
+    }
+    CGFloat w = self.view.bounds.size.width - left - right;
+    CGFloat h = MIN(220, self.view.bounds.size.height - top - bottom - 56);
+    self.subjectField.frame = CGRectMake(left, top, w, 36);
+    self.bodyView.frame = CGRectMake(left, top + 46, w, MAX(100, h));
+}
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    [self.bodyView becomeFirstResponder];
+    return YES;
 }
 - (void)cancelTap {
     [self dismissViewControllerAnimated:YES completion:nil];
@@ -86,7 +107,17 @@
         self.refreshControl = rc;
     }
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(newThreadTap)];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
+    [self applyTheme];
     [self reloadThreads];
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)applyTheme {
+    [[ThemeManager shared] applyToTableView:self.tableView];
 }
 
 - (void)reloadThreads {
@@ -119,6 +150,7 @@
     __weak typeof(self) weakSelf = self;
     vc.onCreated = ^{ [weakSelf reloadThreads]; };
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
+    [[ThemeManager shared] applyToNavigationController:nav];
     [self presentViewController:nav animated:YES completion:nil];
 }
 
@@ -127,14 +159,16 @@
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    ThemeManager *tm = [ThemeManager shared];
     if (indexPath.row >= (NSInteger)self.threads.count) {
         static NSString *moreId = @"MoreCell";
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:moreId];
         if (!cell) {
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:moreId];
             cell.textLabel.textAlignment = NSTextAlignmentCenter;
-            cell.textLabel.textColor = [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
         }
+        cell.backgroundColor = [tm cellBackgroundColor];
+        cell.textLabel.textColor = [tm accentColor];
         cell.textLabel.text = @"Загрузить ещё...";
         return cell;
     }
@@ -144,6 +178,10 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellId];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
+    cell.backgroundColor = [tm cellBackgroundColor];
+    cell.textLabel.textColor = [tm textColor];
+    cell.detailTextLabel.textColor = [tm secondaryTextColor];
+
     MICThread *t = self.threads[indexPath.row];
     cell.textLabel.text = t.isLocked ? [NSString stringWithFormat:@"[Закрыто] %@", t.subject] : t.subject;
     cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ | Ответов: %ld | %@", t.starterName ?: @"", (long)t.replies, [ApiService formatDate:t.lastPostTime]];

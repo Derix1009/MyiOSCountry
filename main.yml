@@ -15,22 +15,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate 4-inch launch image
-        run: |
-          python3 -c '
-          import struct, zlib
-          w, h = 640, 1136
-          raw = b"\x00" + b"\xff\xff\xff" * w
-          data = zlib.compress(raw * h, 9)
-          def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
-          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", data) + chunk(b"IEND", b"")
-          open("Resources/Default-568h@2x.png", "wb").write(png)
-          '
-
-      - name: Install dependencies and Theos
+      - name: Prepare launch image and app icons
         run: |
           sudo apt-get update
-          sudo apt-get install -y fakeroot zip libtinfo5
+          sudo apt-get install -y fakeroot zip libtinfo5 python3-pil
+          python3 -c '
+          from PIL import Image
+          import os
+          os.makedirs("Resources", exist_ok=True)
+          Image.new("RGB", (640, 1136), (255, 255, 255)).save("Resources/Default-568h@2x.png")
+          if os.path.exists("Resources/icon.png"):
+              im = Image.open("Resources/icon.png").convert("RGBA")
+              for name, sz in [("Icon.png", 57), ("Icon@2x.png", 114), ("Icon-60@2x.png", 120), ("Icon-60@3x.png", 180)]:
+                  im.resize((sz, sz), Image.LANCZOS).save(f"Resources/{name}")
+          else:
+              print("WARNING: Resources/icon.png not found, skipping icons")
+          '
+
+      - name: Install Theos and toolchain
+        run: |
           git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
           rm -rf "$THEOS/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"

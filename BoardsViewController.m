@@ -2,6 +2,7 @@
 #import "ApiService.h"
 #import "Models.h"
 #import "ThreadsViewController.h"
+#import "ThemeManager.h"
 
 @interface BoardsViewController ()
 @property (strong, nonatomic) NSArray *sections;
@@ -21,7 +22,17 @@
         self.refreshControl = rc;
     }
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadBoards)];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
+    [self applyTheme];
     [self loadBoards];
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)applyTheme {
+    [[ThemeManager shared] applyToTableView:self.tableView];
 }
 
 - (void)loadBoards {
@@ -71,6 +82,11 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellId];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
+    ThemeManager *tm = [ThemeManager shared];
+    cell.backgroundColor = [tm cellBackgroundColor];
+    cell.textLabel.textColor = [tm textColor];
+    cell.detailTextLabel.textColor = [tm secondaryTextColor];
+
     MICBoard *b = self.sections[indexPath.section][@"items"][indexPath.row];
     cell.textLabel.text = b.name;
     cell.detailTextLabel.text = [NSString stringWithFormat:@"Тем: %ld | Сообщ: %ld", (long)b.threads, (long)b.posts];

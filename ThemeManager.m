@@ -41,34 +41,54 @@ static NSString *const kPrefTheme = @"mic_color_theme";
 
 - (UIColor *)backgroundColor {
     if (self.colorTheme == MICColorThemeDark) {
-        return [UIColor colorWithRed:0.10 green:0.10 blue:0.12 alpha:1.0];
+        if (self.designStyle == MICDesignStyleSkeuomorphic) {
+            return [UIColor colorWithRed:0.11 green:0.13 blue:0.16 alpha:1.0];
+        }
+        return [UIColor colorWithRed:0.09 green:0.09 blue:0.11 alpha:1.0];
     }
     if (self.designStyle == MICDesignStyleSkeuomorphic) {
-        return [UIColor colorWithRed:0.85 green:0.87 blue:0.90 alpha:1.0];
+        return [UIColor colorWithRed:0.83 green:0.86 blue:0.90 alpha:1.0];
     }
     return [UIColor colorWithRed:0.95 green:0.95 blue:0.97 alpha:1.0];
 }
 
 - (UIColor *)cellBackgroundColor {
     if (self.colorTheme == MICColorThemeDark) {
-        return [UIColor colorWithRed:0.16 green:0.16 blue:0.18 alpha:1.0];
+        return [UIColor colorWithRed:0.16 green:0.17 blue:0.20 alpha:1.0];
     }
     return [UIColor whiteColor];
 }
 
 - (UIColor *)textColor {
-    return self.colorTheme == MICColorThemeDark ? [UIColor whiteColor] : [UIColor blackColor];
+    return self.colorTheme == MICColorThemeDark ? [UIColor colorWithWhite:0.95 alpha:1.0] : [UIColor blackColor];
 }
 
 - (UIColor *)secondaryTextColor {
-    return self.colorTheme == MICColorThemeDark ? [UIColor lightGrayColor] : [UIColor darkGrayColor];
+    return self.colorTheme == MICColorThemeDark ? [UIColor colorWithWhite:0.65 alpha:1.0] : [UIColor darkGrayColor];
 }
 
 - (UIColor *)accentColor {
+    if (self.colorTheme == MICColorThemeDark) {
+        return [UIColor colorWithRed:0.35 green:0.68 blue:1.0 alpha:1.0];
+    }
     if (self.designStyle == MICDesignStyleSkeuomorphic) {
         return [UIColor colorWithRed:0.18 green:0.36 blue:0.60 alpha:1.0];
     }
     return [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
+}
+
++ (UIImage *)gradientImageWithTop:(UIColor *)top bottom:(UIColor *)bottom height:(CGFloat)h {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, h), YES, 0.0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    NSArray *colors = @[(id)top.CGColor, (id)bottom.CGColor];
+    CGGradientRef grad = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)colors, NULL);
+    CGContextDrawLinearGradient(ctx, grad, CGPointMake(0, 0), CGPointMake(0, h), 0);
+    CGGradientRelease(grad);
+    CGColorSpaceRelease(cs);
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return [img resizableImageWithCapInsets:UIEdgeInsetsZero];
 }
 
 - (void)applyToNavigationController:(UINavigationController *)nav {
@@ -77,17 +97,16 @@ static NSString *const kPrefTheme = @"mic_color_theme";
     BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic);
 
     if (skeuo) {
-        UIColor *classicBlue = dark ? [UIColor colorWithRed:0.12 green:0.15 blue:0.22 alpha:1.0] : [UIColor colorWithRed:0.22 green:0.35 blue:0.55 alpha:1.0];
-        if ([bar respondsToSelector:@selector(setBarTintColor:)]) {
-            bar.barTintColor = classicBlue;
-            bar.tintColor = [UIColor whiteColor];
-        } else {
-            bar.tintColor = classicBlue;
-        }
+        UIColor *top = dark ? [UIColor colorWithRed:0.22 green:0.24 blue:0.28 alpha:1.0] : [UIColor colorWithRed:0.45 green:0.56 blue:0.71 alpha:1.0];
+        UIColor *bot = dark ? [UIColor colorWithRed:0.09 green:0.10 blue:0.13 alpha:1.0] : [UIColor colorWithRed:0.21 green:0.33 blue:0.51 alpha:1.0];
+        UIImage *bg = [ThemeManager gradientImageWithTop:top bottom:bot height:44];
+        [bar setBackgroundImage:bg forBarMetrics:UIBarMetricsDefault];
+        bar.tintColor = [UIColor whiteColor];
         bar.titleTextAttributes = @{NSForegroundColorAttributeName: [UIColor whiteColor]};
     } else {
+        [bar setBackgroundImage:nil forBarMetrics:UIBarMetricsDefault];
         if ([bar respondsToSelector:@selector(setBarTintColor:)]) {
-            bar.barTintColor = dark ? [UIColor colorWithRed:0.13 green:0.13 blue:0.15 alpha:1.0] : [UIColor whiteColor];
+            bar.barTintColor = dark ? [UIColor colorWithRed:0.12 green:0.12 blue:0.14 alpha:1.0] : [UIColor whiteColor];
             bar.tintColor = [self accentColor];
         } else {
             bar.tintColor = dark ? [UIColor darkGrayColor] : nil;
@@ -99,26 +118,29 @@ static NSString *const kPrefTheme = @"mic_color_theme";
 - (void)applyToTableView:(UITableView *)tableView {
     tableView.backgroundColor = [self backgroundColor];
     tableView.backgroundView = nil;
-    tableView.separatorColor = (self.colorTheme == MICColorThemeDark) ? [UIColor colorWithWhite:0.28 alpha:1.0] : [UIColor colorWithWhite:0.82 alpha:1.0];
+    tableView.separatorColor = (self.colorTheme == MICColorThemeDark) ? [UIColor colorWithWhite:0.26 alpha:1.0] : [UIColor colorWithWhite:0.82 alpha:1.0];
     [tableView reloadData];
 }
 
 - (void)applyToWindow:(UIWindow *)window {
+    window.backgroundColor = [self backgroundColor];
     if (![window.rootViewController isKindOfClass:[UITabBarController class]]) return;
     UITabBarController *tab = (UITabBarController *)window.rootViewController;
     BOOL dark = (self.colorTheme == MICColorThemeDark);
     BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic);
 
-    if ([tab.tabBar respondsToSelector:@selector(setBarTintColor:)]) {
-        if (skeuo) {
-            tab.tabBar.barTintColor = [UIColor colorWithRed:0.12 green:0.12 blue:0.14 alpha:1.0];
-            tab.tabBar.tintColor = [UIColor colorWithRed:0.35 green:0.70 blue:1.0 alpha:1.0];
-        } else {
-            tab.tabBar.barTintColor = dark ? [UIColor colorWithRed:0.13 green:0.13 blue:0.15 alpha:1.0] : [UIColor whiteColor];
-            tab.tabBar.tintColor = [self accentColor];
-        }
+    if (skeuo) {
+        UIImage *bg = [ThemeManager gradientImageWithTop:[UIColor colorWithWhite:0.20 alpha:1.0] bottom:[UIColor colorWithWhite:0.05 alpha:1.0] height:49];
+        tab.tabBar.backgroundImage = bg;
+        tab.tabBar.tintColor = [UIColor colorWithRed:0.35 green:0.72 blue:1.0 alpha:1.0];
     } else {
-        tab.tabBar.tintColor = dark || skeuo ? [UIColor blackColor] : nil;
+        tab.tabBar.backgroundImage = nil;
+        if ([tab.tabBar respondsToSelector:@selector(setBarTintColor:)]) {
+            tab.tabBar.barTintColor = dark ? [UIColor colorWithRed:0.12 green:0.12 blue:0.14 alpha:1.0] : [UIColor whiteColor];
+            tab.tabBar.tintColor = [self accentColor];
+        } else {
+            tab.tabBar.tintColor = dark ? [UIColor blackColor] : nil;
+        }
     }
 
     for (UIViewController *vc in tab.viewControllers) {

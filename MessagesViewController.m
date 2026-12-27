@@ -1,5 +1,6 @@
 #import "MessagesViewController.h"
 #import "ApiService.h"
+#import "ThemeManager.h"
 
 @interface MICReplyVC : UIViewController
 @property (copy, nonatomic) NSString *threadId;
@@ -12,19 +13,30 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Ответ в тему";
-    self.view.backgroundColor = [UIColor whiteColor];
+    ThemeManager *tm = [ThemeManager shared];
+    self.view.backgroundColor = [tm backgroundColor];
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
         self.edgesForExtendedLayout = UIRectEdgeNone;
     }
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancelTap)];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Отправить" style:UIBarButtonItemStyleDone target:self action:@selector(sendTap)];
 
-    self.bodyView = [[UITextView alloc] initWithFrame:CGRectMake(12, 12, self.view.bounds.size.width - 24, 220)];
-    self.bodyView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.bodyView = [[UITextView alloc] initWithFrame:CGRectZero];
     self.bodyView.font = [UIFont systemFontOfSize:15];
-    self.bodyView.layer.borderColor = [UIColor lightGrayColor].CGColor;
+    self.bodyView.backgroundColor = [tm cellBackgroundColor];
+    self.bodyView.textColor = [tm textColor];
+    self.bodyView.layer.borderColor = [tm secondaryTextColor].CGColor;
     self.bodyView.layer.borderWidth = 1.0;
     [self.view addSubview:self.bodyView];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGFloat top = 12, bottom = 12, left = 12, right = 12;
+    if ([self.view respondsToSelector:@selector(safeAreaInsets)]) {
+        UIEdgeInsets ins = self.view.safeAreaInsets;
+        top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
+    }
+    self.bodyView.frame = CGRectMake(left, top, self.view.bounds.size.width - left - right, MIN(220, self.view.bounds.size.height - top - bottom));
 }
 - (void)cancelTap {
     [self dismissViewControllerAnimated:YES completion:nil];
@@ -95,7 +107,19 @@
     [footer addSubview:nextBtn];
 
     self.tableView.tableFooterView = footer;
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
+    [self applyTheme];
     [self loadPage];
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)applyTheme {
+    ThemeManager *tm = [ThemeManager shared];
+    self.pageLabel.textColor = [tm textColor];
+    [tm applyToTableView:self.tableView];
 }
 
 - (void)loadPage {
@@ -141,6 +165,7 @@
     __weak typeof(self) weakSelf = self;
     vc.onSent = ^{ [weakSelf loadPage]; };
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
+    [[ThemeManager shared] applyToNavigationController:nav];
     [self presentViewController:nav animated:YES completion:nil];
 }
 
@@ -162,11 +187,14 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellId];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         cell.textLabel.font = [UIFont boldSystemFontOfSize:13];
-        cell.textLabel.textColor = [UIColor darkGrayColor];
         cell.detailTextLabel.font = [UIFont systemFontOfSize:14];
-        cell.detailTextLabel.textColor = [UIColor blackColor];
         cell.detailTextLabel.numberOfLines = 0;
     }
+    ThemeManager *tm = [ThemeManager shared];
+    cell.backgroundColor = [tm cellBackgroundColor];
+    cell.textLabel.textColor = [tm secondaryTextColor];
+    cell.detailTextLabel.textColor = [tm textColor];
+
     MICMessage *m = self.messages[indexPath.row];
     cell.textLabel.text = [NSString stringWithFormat:@"#%ld %@ (%@)", (long)m.position, m.poster ?: @"", [ApiService formatDate:m.postTime]];
     cell.detailTextLabel.text = m.body ?: @"";
