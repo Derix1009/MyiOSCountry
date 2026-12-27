@@ -1,14 +1,14 @@
 #import "ProfileViewController.h"
 #import "ApiService.h"
 #import "Models.h"
+#import "ThemeManager.h"
+#import "SettingsViewController.h"
+#import "AboutViewController.h"
 
-@interface ProfileViewController ()
+@interface ProfileViewController () <UITextFieldDelegate>
 @property (strong, nonatomic) UITextField *userField;
 @property (strong, nonatomic) UITextField *passField;
-@property (strong, nonatomic) UIButton *loginBtn;
-@property (strong, nonatomic) UILabel *infoLabel;
-@property (strong, nonatomic) UIButton *logoutBtn;
-@property (strong, nonatomic) UIButton *serverBtn;
+@property (strong, nonatomic) MICProfile *profile;
 @end
 
 @implementation ProfileViewController
@@ -16,115 +16,178 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Профиль";
-    self.view.backgroundColor = [UIColor whiteColor];
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
         self.edgesForExtendedLayout = UIRectEdgeNone;
     }
-    CGFloat w = self.view.bounds.size.width;
 
-    self.userField = [[UITextField alloc] initWithFrame:CGRectMake(20, 24, w - 40, 38)];
+    self.userField = [[UITextField alloc] initWithFrame:CGRectMake(15, 7, 260, 30)];
     self.userField.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.userField.borderStyle = UITextBorderStyleRoundedRect;
     self.userField.placeholder = @"Логин";
     self.userField.autocapitalizationType = UITextAutocapitalizationTypeNone;
     self.userField.autocorrectionType = UITextAutocorrectionTypeNo;
-    [self.view addSubview:self.userField];
+    self.userField.returnKeyType = UIReturnKeyNext;
+    self.userField.delegate = self;
 
-    self.passField = [[UITextField alloc] initWithFrame:CGRectMake(20, 72, w - 40, 38)];
+    self.passField = [[UITextField alloc] initWithFrame:CGRectMake(15, 7, 260, 30)];
     self.passField.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.passField.borderStyle = UITextBorderStyleRoundedRect;
     self.passField.placeholder = @"Пароль";
     self.passField.secureTextEntry = YES;
-    [self.view addSubview:self.passField];
+    self.passField.returnKeyType = UIReturnKeyDone;
+    self.passField.delegate = self;
 
-    self.loginBtn = [UIButton buttonWithType:UIButtonTypeRoundedRect];
-    self.loginBtn.frame = CGRectMake(20, 124, w - 40, 40);
-    self.loginBtn.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    [self.loginBtn setTitle:@"Войти" forState:UIControlStateNormal];
-    [self.loginBtn addTarget:self action:@selector(loginTap) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:self.loginBtn];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissKeyboard)];
+    tap.cancelsTouchesInView = NO;
+    [self.tableView addGestureRecognizer:tap];
 
-    self.infoLabel = [[UILabel alloc] initWithFrame:CGRectMake(20, 20, w - 40, 220)];
-    self.infoLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    self.infoLabel.numberOfLines = 0;
-    self.infoLabel.font = [UIFont systemFontOfSize:15];
-    [self.view addSubview:self.infoLabel];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
+    [self applyTheme];
+}
 
-    self.logoutBtn = [UIButton buttonWithType:UIButtonTypeRoundedRect];
-    self.logoutBtn.frame = CGRectMake(20, 250, w - 40, 40);
-    self.logoutBtn.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    [self.logoutBtn setTitle:@"Выйти из аккаунта" forState:UIControlStateNormal];
-    [self.logoutBtn addTarget:self action:@selector(logoutTap) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:self.logoutBtn];
-
-    self.serverBtn = [UIButton buttonWithType:UIButtonTypeRoundedRect];
-    self.serverBtn.frame = CGRectMake(20, 304, w - 40, 36);
-    self.serverBtn.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    [self.serverBtn addTarget:self action:@selector(switchServerTap) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:self.serverBtn];
-
-    [self updateUI];
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    [self updateUI];
-}
-
-- (void)updateUI {
-    BOOL loggedIn = [[ApiService sharedService] isLoggedIn];
-    self.userField.hidden = loggedIn;
-    self.passField.hidden = loggedIn;
-    self.loginBtn.hidden = loggedIn;
-    self.infoLabel.hidden = !loggedIn;
-    self.logoutBtn.hidden = !loggedIn;
-
-    NSString *srvTitle = [NSString stringWithFormat:@"Сервер: %@", [ApiService sharedService].baseUrl];
-    [self.serverBtn setTitle:srvTitle forState:UIControlStateNormal];
-
-    if (loggedIn) {
-        self.infoLabel.text = @"Загрузка профиля...";
+    [self applyTheme];
+    if ([[ApiService sharedService] isLoggedIn]) {
         [[ApiService sharedService] getProfileForUsername:nil completion:^(MICProfile *profile, NSString *errorMessage) {
-            if (errorMessage) {
-                self.infoLabel.text = [NSString stringWithFormat:@"Ошибка: %@", errorMessage];
-                return;
+            if (profile) {
+                self.profile = profile;
+                [self.tableView reloadData];
             }
-            self.infoLabel.text = [NSString stringWithFormat:@"Имя: %@\nСтатус: %@\nСообщений: %ld\nРепутация: %ld\nГород: %@\nРегистрация: %@",
-                                   profile.name ?: [ApiService sharedService].savedUsername,
-                                   profile.status ?: @"-",
-                                   (long)profile.posts,
-                                   (long)profile.rep,
-                                   profile.location ?: @"-",
-                                   [ApiService formatDate:profile.registered]];
         }];
     }
 }
 
-- (void)loginTap {
+- (void)applyTheme {
+    ThemeManager *tm = [ThemeManager shared];
+    self.userField.textColor = [tm textColor];
+    self.passField.textColor = [tm textColor];
+    [self.tableView setBackgroundColor:[tm backgroundColor]];
+    self.tableView.backgroundView = nil;
+    [self.tableView reloadData];
+}
+
+- (void)dismissKeyboard {
     [self.view endEditing:YES];
-    NSString *u = self.userField.text ?: @"";
-    NSString *p = self.passField.text ?: @"";
-    if (u.length == 0 || p.length == 0) return;
-    self.loginBtn.enabled = NO;
-    [[ApiService sharedService] loginWithUsername:u password:p completion:^(BOOL success, NSString *errorMessage) {
-        self.loginBtn.enabled = YES;
-        if (!success) {
-            [[[UIAlertView alloc] initWithTitle:@"Ошибка входа" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
-            return;
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    if (textField == self.userField) {
+        [self.passField becomeFirstResponder];
+    } else {
+        [textField resignFirstResponder];
+    }
+    return YES;
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return 3;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    if (section == 0) return [[ApiService sharedService] isLoggedIn] ? @"Аккаунт" : @"Вход в аккаунт";
+    if (section == 1) return @"Меню";
+    return @"Подключение";
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    if (section == 0) {
+        return [[ApiService sharedService] isLoggedIn] ? 4 : 3;
+    }
+    if (section == 1) return 2;
+    return 1;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    ThemeManager *tm = [ThemeManager shared];
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+    cell.backgroundColor = [tm cellBackgroundColor];
+    cell.textLabel.textColor = [tm textColor];
+    cell.detailTextLabel.textColor = [tm secondaryTextColor];
+
+    if (indexPath.section == 0) {
+        if (![[ApiService sharedService] isLoggedIn]) {
+            if (indexPath.row == 0) {
+                cell.selectionStyle = UITableViewCellSelectionStyleNone;
+                self.userField.frame = CGRectMake(15, 7, cell.contentView.bounds.size.width - 30, 30);
+                [cell.contentView addSubview:self.userField];
+            } else if (indexPath.row == 1) {
+                cell.selectionStyle = UITableViewCellSelectionStyleNone;
+                self.passField.frame = CGRectMake(15, 7, cell.contentView.bounds.size.width - 30, 30);
+                [cell.contentView addSubview:self.passField];
+            } else {
+                cell.textLabel.text = @"Войти";
+                cell.textLabel.textColor = [tm accentColor];
+                cell.textLabel.textAlignment = NSTextAlignmentCenter;
+            }
+        } else {
+            if (indexPath.row == 0) {
+                cell.selectionStyle = UITableViewCellSelectionStyleNone;
+                cell.textLabel.text = @"Имя";
+                cell.detailTextLabel.text = self.profile.name ?: [ApiService sharedService].savedUsername;
+            } else if (indexPath.row == 1) {
+                cell.selectionStyle = UITableViewCellSelectionStyleNone;
+                cell.textLabel.text = @"Сообщений";
+                cell.detailTextLabel.text = self.profile ? [NSString stringWithFormat:@"%ld", (long)self.profile.posts] : @"...";
+            } else if (indexPath.row == 2) {
+                cell.selectionStyle = UITableViewCellSelectionStyleNone;
+                cell.textLabel.text = @"Репутация";
+                cell.detailTextLabel.text = self.profile ? [NSString stringWithFormat:@"%ld", (long)self.profile.rep] : @"...";
+            } else {
+                cell.textLabel.text = @"Выйти из аккаунта";
+                cell.textLabel.textColor = [UIColor redColor];
+            }
         }
-        [self updateUI];
-    }];
+    } else if (indexPath.section == 1) {
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        if (indexPath.row == 0) {
+            cell.textLabel.text = @"Настройки";
+        } else {
+            cell.textLabel.text = @"О приложении";
+        }
+    } else {
+        cell.textLabel.text = @"Сервер";
+        cell.detailTextLabel.text = [ApiService sharedService].baseUrl;
+    }
+    return cell;
 }
 
-- (void)logoutTap {
-    [[ApiService sharedService] logout];
-    [self updateUI];
-}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    [self dismissKeyboard];
 
-- (void)switchServerTap {
-    ApiService *api = [ApiService sharedService];
-    api.baseUrl = [api.baseUrl isEqualToString:MICBaseUrlPrimary] ? MICBaseUrlSecondary : MICBaseUrlPrimary;
-    [self updateUI];
+    if (indexPath.section == 0) {
+        if (![[ApiService sharedService] isLoggedIn] && indexPath.row == 2) {
+            NSString *u = self.userField.text ?: @"";
+            NSString *p = self.passField.text ?: @"";
+            if (u.length == 0 || p.length == 0) return;
+            [[ApiService sharedService] loginWithUsername:u password:p completion:^(BOOL success, NSString *errorMessage) {
+                if (!success) {
+                    [[[UIAlertView alloc] initWithTitle:@"Ошибка входа" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
+                    return;
+                }
+                [self viewWillAppear:NO];
+            }];
+        } else if ([[ApiService sharedService] isLoggedIn] && indexPath.row == 3) {
+            [[ApiService sharedService] logout];
+            self.profile = nil;
+            [self.tableView reloadData];
+        }
+    } else if (indexPath.section == 1) {
+        if (indexPath.row == 0) {
+            SettingsViewController *vc = [[SettingsViewController alloc] initWithStyle:UITableViewStyleGrouped];
+            [self.navigationController pushViewController:vc animated:YES];
+        } else {
+            AboutViewController *vc = [[AboutViewController alloc] initWithStyle:UITableViewStyleGrouped];
+            [self.navigationController pushViewController:vc animated:YES];
+        }
+    } else if (indexPath.section == 2) {
+        ApiService *api = [ApiService sharedService];
+        api.baseUrl = [api.baseUrl isEqualToString:MICBaseUrlPrimary] ? MICBaseUrlSecondary : MICBaseUrlPrimary;
+        [self.tableView reloadData];
+    }
 }
 
 @end

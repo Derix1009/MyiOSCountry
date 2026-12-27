@@ -1,0 +1,124 @@
+#import "MICIcons.h"
+
+@implementation MICIcons
+
++ (UIImage *)forumIcon {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    UIColor *c = [UIColor blackColor];
+    [c setStroke];
+    [c setFill];
+    UIBezierPath *bubble = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(2, 3, 20, 14) cornerRadius:3.5];
+    bubble.lineWidth = 1.8;
+    [bubble stroke];
+
+    UIBezierPath *tail = [UIBezierPath bezierPath];
+    [tail moveToPoint:CGPointMake(7, 17)];
+    [tail addLineToPoint:CGPointMake(6, 21)];
+    [tail addLineToPoint:CGPointMake(12, 17)];
+    tail.lineWidth = 1.8;
+    [tail stroke];
+
+    [[UIBezierPath bezierPathWithRect:CGRectMake(6, 7.5, 12, 1.8)] fill];
+    [[UIBezierPath bezierPathWithRect:CGRectMake(6, 11.5, 8, 1.8)] fill];
+
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
++ (UIImage *)messagesIcon {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    [[UIColor blackColor] setStroke];
+    UIBezierPath *rect = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(2, 5, 20, 14) cornerRadius:2.5];
+    rect.lineWidth = 1.8;
+    [rect stroke];
+
+    UIBezierPath *flap = [UIBezierPath bezierPath];
+    [flap moveToPoint:CGPointMake(2.5, 6)];
+    [flap addLineToPoint:CGPointMake(12, 13.5)];
+    [flap addLineToPoint:CGPointMake(21.5, 6)];
+    flap.lineWidth = 1.8;
+    [flap stroke];
+
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
++ (UIImage *)profileIcon {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    [[UIColor blackColor] setStroke];
+    UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(8, 3, 8, 8)];
+    head.lineWidth = 1.8;
+    [head stroke];
+
+    UIBezierPath *body = [UIBezierPath bezierPath];
+    [body moveToPoint:CGPointMake(4, 21)];
+    [body addCurveToPoint:CGPointMake(20, 21) controlPoint1:CGPointMake(5, 13.5) controlPoint2:CGPointMake(19, 13.5)];
+    body.lineWidth = 1.8;
+    [body stroke];
+
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
++ (UIImage *)githubIconWithColor:(UIColor *)color {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    [(color ?: [UIColor blackColor]) setFill];
+    UIBezierPath *p = [UIBezierPath bezierPath];
+    [p moveToPoint:CGPointMake(12, 2)];
+    [p addCurveToPoint:CGPointMake(2, 12.2) controlPoint1:CGPointMake(6.48, 2) controlPoint2:CGPointMake(2, 6.58)];
+    [p addCurveToPoint:CGPointMake(8.84, 21.9) controlPoint1:CGPointMake(2, 16.7) controlPoint2:CGPointMake(4.86, 20.5)];
+    [p addCurveToPoint:CGPointMake(9.5, 21.2) controlPoint1:CGPointMake(9.34, 22) controlPoint2:CGPointMake(9.5, 21.7)];
+    [p addLineToPoint:CGPointMake(9.5, 19.3)];
+    [p addCurveToPoint:CGPointMake(6.1, 17.8) controlPoint1:CGPointMake(7, 19.8) controlPoint2:CGPointMake(6.5, 18.2)];
+    [p addCurveToPoint:CGPointMake(5.2, 16.7) controlPoint1:CGPointMake(5.8, 17.1) controlPoint2:CGPointMake(5.3, 16.8)];
+    [p addCurveToPoint:CGPointMake(6.4, 17.1) controlPoint1:CGPointMake(5.8, 16.6) controlPoint2:CGPointMake(6.2, 16.9)];
+    [p addCurveToPoint:CGPointMake(9.6, 18.2) controlPoint1:CGPointMake(7.2, 18.4) controlPoint2:CGPointMake(8.5, 18.5)];
+    [p addCurveToPoint:CGPointMake(10.3, 16.9) controlPoint1:CGPointMake(9.7, 17.6) controlPoint2:CGPointMake(10, 17.2)];
+    [p addCurveToPoint:CGPointMake(6.2, 12.4) controlPoint1:CGPointMake(7.8, 16.6) controlPoint2:CGPointMake(6.2, 15.6)];
+    [p addCurveToPoint:CGPointMake(7.2, 9.6) controlPoint1:CGPointMake(6.2, 11.3) controlPoint2:CGPointMake(6.6, 10.4)];
+    [p addCurveToPoint:CGPointMake(7.3, 6.8) controlPoint1:CGPointMake(7.1, 9.3) controlPoint2:CGPointMake(6.8, 8.2)];
+    [p addCurveToPoint:CGPointMake(10, 7.9) controlPoint1:CGPointMake(8.1, 6.5) controlPoint2:CGPointMake(9.9, 7.8)];
+    [p addCurveToPoint:CGPointMake(14, 7.9) controlPoint1:CGPointMake(11.3, 7.6) controlPoint2:CGPointMake(12.7, 7.6)];
+    [p addCurveToPoint:CGPointMake(16.7, 6.8) controlPoint1:CGPointMake(14.1, 7.8) controlPoint2:CGPointMake(15.9, 6.5)];
+    [p addCurveToPoint:CGPointMake(16.8, 9.6) controlPoint1:CGPointMake(17.2, 8.2) controlPoint2:CGPointMake(16.9, 9.3)];
+    [p addCurveToPoint:CGPointMake(17.8, 12.4) controlPoint1:CGPointMake(17.4, 10.4) controlPoint2:CGPointMake(17.8, 11.3)];
+    [p addCurveToPoint:CGPointMake(13.7, 16.9) controlPoint1:CGPointMake(17.8, 15.6) controlPoint2:CGPointMake(16.2, 16.6)];
+    [p addCurveToPoint:CGPointMake(14.5, 18.8) controlPoint1:CGPointMake(14.2, 17.3) controlPoint2:CGPointMake(14.5, 18)];
+    [p addLineToPoint:CGPointMake(14.5, 21.2)];
+    [p addCurveToPoint:CGPointMake(15.16, 21.9) controlPoint1:CGPointMake(14.5, 21.7) controlPoint2:CGPointMake(14.66, 22)];
+    [p addCurveToPoint:CGPointMake(22, 12.2) controlPoint1:CGPointMake(19.14, 20.5) controlPoint2:CGPointMake(22, 16.7)];
+    [p addCurveToPoint:CGPointMake(12, 2) controlPoint1:CGPointMake(22, 6.58) controlPoint2:CGPointMake(17.52, 2)];
+    [p closePath];
+    [p fill];
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
++ (UIImage *)telegramIcon {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0.0);
+    [[UIColor colorWithRed:0.16 green:0.65 blue:0.89 alpha:1.0] setFill];
+    [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(1, 1, 22, 22)] fill];
+
+    [[UIColor whiteColor] setFill];
+    UIBezierPath *plane = [UIBezierPath bezierPath];
+    [plane moveToPoint:CGPointMake(5.5, 12.2)];
+    [plane addLineToPoint:CGPointMake(17.2, 7.6)];
+    [plane addLineToPoint:CGPointMake(15.1, 17.2)];
+    [plane addLineToPoint:CGPointMake(11.3, 14.4)];
+    [plane addLineToPoint:CGPointMake(9.4, 16.2)];
+    [plane addLineToPoint:CGPointMake(9.7, 13.3)];
+    [plane addLineToPoint:CGPointMake(15.4, 9.0)];
+    [plane addLineToPoint:CGPointMake(8.4, 12.8)];
+    [plane closePath];
+    [plane fill];
+
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
+@end

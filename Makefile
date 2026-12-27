@@ -5,7 +5,7 @@ include $(THEOS)/makefiles/common.mk
 
 APPLICATION_NAME = MyiOSCountry
 
-MyiOSCountry_FILES = main.m AppDelegate.m Models.m ApiService.m BoardsViewController.m ThreadsViewController.m MessagesViewController.m DialogsViewController.m ChatViewController.m ProfileViewController.m
+MyiOSCountry_FILES = main.m AppDelegate.m Models.m ApiService.m MICIcons.m ThemeManager.m BoardsViewController.m ThreadsViewController.m MessagesViewController.m DialogsViewController.m ChatViewController.m ProfileViewController.m SettingsViewController.m AboutViewController.m
 MyiOSCountry_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore
 MyiOSCountry_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
 
