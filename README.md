@@ -1,5 +1,5 @@
 <img width="1344" height="756" alt="banner-myioscountry" src="https://github.com/user-attachments/assets/df10bfae-b60d-476c-9e04-efca1b52dfec" />
-# MyiOSCountry
+
 
 Лёгкий нативный клиент форума **Моя Интернет Страна** (`myintcountry.ru`) для устройств Apple на базе **iOS 6.0 – 16+** (поддерживаются как старые 32-битные устройства `armv7`, так и современные 64-битные `arm64`).
 
