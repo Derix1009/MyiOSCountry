@@ -5,6 +5,7 @@ NSString *const MICBaseUrlSecondary = @"http://78.17.98.26:81";
 
 static NSString *const kPrefBaseUrl = @"mic_base_url";
 static NSString *const kPrefSessionId = @"mic_session_id";
+static NSString *const kPrefCsrfToken = @"mic_csrf_token";
 static NSString *const kPrefUsername = @"mic_username";
 static NSString *const kPrefPassword = @"mic_password";
 static NSString *const kNeedAuthText = @"Требуется авторизация";
@@ -32,6 +33,7 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
 
 @interface ApiService ()
 @property (copy, nonatomic, readwrite) NSString *sessionId;
+@property (copy, nonatomic) NSString *csrfToken;
 @property (copy, nonatomic, readwrite) NSString *savedUsername;
 @property (copy, nonatomic) NSString *savedPassword;
 @end
@@ -58,6 +60,7 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
             _baseUrl = MICBaseUrlPrimary;
         }
         _sessionId = [ud stringForKey:kPrefSessionId];
+        _csrfToken = [ud stringForKey:kPrefCsrfToken];
         _savedUsername = [ud stringForKey:kPrefUsername];
         _savedPassword = [ud stringForKey:kPrefPassword];
     }
@@ -78,10 +81,12 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
 
 - (void)logout {
     self.sessionId = nil;
+    self.csrfToken = nil;
     self.savedUsername = nil;
     self.savedPassword = nil;
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     [ud removeObjectForKey:kPrefSessionId];
+    [ud removeObjectForKey:kPrefCsrfToken];
     [ud removeObjectForKey:kPrefUsername];
     [ud removeObjectForKey:kPrefPassword];
     [ud synchronize];
@@ -91,6 +96,14 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
     if (sid.length > 0) {
         self.sessionId = sid;
         [[NSUserDefaults standardUserDefaults] setObject:sid forKey:kPrefSessionId];
+        [[NSUserDefaults standardUserDefaults] synchronize];
+    }
+}
+
+- (void)saveCsrfToken:(NSString *)tok {
+    if (tok.length > 0) {
+        self.csrfToken = tok;
+        [[NSUserDefaults standardUserDefaults] setObject:tok forKey:kPrefCsrfToken];
         [[NSUserDefaults standardUserDefaults] synchronize];
     }
 }
@@ -168,11 +181,19 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
         NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20.0];
         [req setHTTPMethod:method ?: @"GET"];
         [req setHTTPShouldHandleCookies:NO];
-        [req setValue:@"MyiOSCountry/1.0" forHTTPHeaderField:@"User-Agent"];
+        [req setValue:@"DroidCountry/1.0" forHTTPHeaderField:@"User-Agent"];
+        [req setValue:currentBase forHTTPHeaderField:@"Origin"];
+        [req setValue:[currentBase stringByAppendingString:@"/"] forHTTPHeaderField:@"Referer"];
 
         if (self.sessionId.length > 0) {
-            NSString *cookieVal = [NSString stringWithFormat:@"PHPSESSID=%@; Path=/; Domain=myintcountry.ru", self.sessionId];
+            NSMutableString *cookieVal = [NSMutableString stringWithFormat:@"PHPSESSID=%@", self.sessionId];
+            if (self.csrfToken.length > 0) {
+                [cookieVal appendFormat:@"; csrf_token=%@", self.csrfToken];
+            }
             [req setValue:cookieVal forHTTPHeaderField:@"Cookie"];
+        }
+        if (self.csrfToken.length > 0) {
+            [req setValue:self.csrfToken forHTTPHeaderField:@"X-CSRF-Token"];
         }
         if (body.length > 0) {
             [req setValue:@"application/xml; charset=utf-8" forHTTPHeaderField:@"Content-Type"];
@@ -196,7 +217,16 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
                         NSString *sid = (semi.location != NSNotFound) ? [sub substringToIndex:semi.location] : sub;
                         [self saveSessionId:[sid stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]];
                     }
+                    NSRange rc = [setCookie rangeOfString:@"csrf_token="];
+                    if (rc.location != NSNotFound) {
+                        NSString *sub = [setCookie substringFromIndex:rc.location + rc.length];
+                        NSRange semi = [sub rangeOfString:@";"];
+                        NSString *tok = (semi.location != NSNotFound) ? [sub substringToIndex:semi.location] : sub;
+                        [self saveCsrfToken:[tok stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]];
+                    }
                 }
+                NSString *hdrTok = headers[@"X-CSRF-Token"] ?: headers[@"x-csrf-token"];
+                if (hdrTok.length > 0) [self saveCsrfToken:hdrTok];
                 if (attempt == 1) {
                     self.baseUrl = currentBase;
                 }
@@ -221,15 +251,18 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
 
     __block NSString *status = nil;
     __block NSString *sid = nil;
+    __block NSString *tok = nil;
     MICSimpleXMLParser *helper = [[MICSimpleXMLParser alloc] init];
     helper.onEnd = ^(NSString *tag, NSString *text) {
         if ([tag isEqualToString:@"status"]) status = text;
         else if ([tag isEqualToString:@"session_id"] && text.length > 0) sid = text;
+        else if (([tag isEqualToString:@"csrf_token"] || [tag isEqualToString:@"token"]) && text.length > 0) tok = text;
     };
     NSXMLParser *parser = [[NSXMLParser alloc] initWithData:data];
     parser.delegate = helper;
     [parser parse];
     if (sid.length > 0) [self saveSessionId:sid];
+    if (tok.length > 0) [self saveCsrfToken:tok];
     return [status isEqualToString:@"success"];
 }
 
@@ -249,11 +282,13 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
         }
         __block NSString *status = nil;
         __block NSString *sid = nil;
+        __block NSString *tok = nil;
         __block NSString *apiErr = nil;
         MICSimpleXMLParser *helper = [[MICSimpleXMLParser alloc] init];
         helper.onEnd = ^(NSString *tag, NSString *text) {
             if ([tag isEqualToString:@"status"]) status = text;
             else if ([tag isEqualToString:@"session_id"] && text.length > 0) sid = text;
+            else if (([tag isEqualToString:@"csrf_token"] || [tag isEqualToString:@"token"]) && text.length > 0) tok = text;
             else if ([tag isEqualToString:@"error"] && text.length > 0) apiErr = text;
         };
         NSXMLParser *parser = [[NSXMLParser alloc] initWithData:data];
@@ -262,6 +297,7 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
 
         if ([status isEqualToString:@"success"]) {
             if (sid.length > 0) [self saveSessionId:sid];
+            if (tok.length > 0) [self saveCsrfToken:tok];
             self.savedUsername = username;
             self.savedPassword = password;
             NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
@@ -405,8 +441,9 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
 
 - (void)createMessageInThread:(NSString *)threadId subject:(NSString *)subject message:(NSString *)message completion:(void (^)(BOOL, NSString *))completion {
     [self runAsync:^{
-        NSString *xmlBody = [NSString stringWithFormat:@"<?xml version=\"1.0\" encoding=\"UTF-8\"?><request><thread_id>%@</thread_id><subject>%@</subject><message>%@</message><icon>xx</icon><no_smiley>0</no_smiley></request>",
-                             [ApiService escapeXML:threadId], [ApiService escapeXML:subject ?: @""], [ApiService escapeXML:message]];
+        NSString *tokTag = self.csrfToken.length > 0 ? [NSString stringWithFormat:@"<csrf_token>%@</csrf_token>", [ApiService escapeXML:self.csrfToken]] : @"";
+        NSString *xmlBody = [NSString stringWithFormat:@"<?xml version=\"1.0\" encoding=\"UTF-8\"?><request><thread_id>%@</thread_id><subject>%@</subject><message>%@</message><icon>xx</icon><no_smiley>0</no_smiley>%@</request>",
+                             [ApiService escapeXML:threadId], [ApiService escapeXML:subject ?: @""], [ApiService escapeXML:message], tokTag];
         for (int retry = 0; retry < 2; retry++) {
             NSString *err = nil;
             NSData *data = [self sendSyncRequestToEndpoint:@"/api.php?action=create_message" method:@"POST" body:xmlBody error:&err];
@@ -440,8 +477,9 @@ static NSString *const kNeedAuthText = @"Требуется авторизаци
 
 - (void)createThreadInBoard:(NSString *)boardId subject:(NSString *)subject message:(NSString *)message completion:(void (^)(NSString *, NSString *))completion {
     [self runAsync:^{
-        NSString *xmlBody = [NSString stringWithFormat:@"<?xml version=\"1.0\" encoding=\"UTF-8\"?><request><board_id>%@</board_id><subject>%@</subject><message>%@</message><icon>xx</icon><no_smiley>0</no_smiley></request>",
-                             [ApiService escapeXML:boardId], [ApiService escapeXML:subject], [ApiService escapeXML:message]];
+        NSString *tokTag = self.csrfToken.length > 0 ? [NSString stringWithFormat:@"<csrf_token>%@</csrf_token>", [ApiService escapeXML:self.csrfToken]] : @"";
+        NSString *xmlBody = [NSString stringWithFormat:@"<?xml version=\"1.0\" encoding=\"UTF-8\"?><request><board_id>%@</board_id><subject>%@</subject><message>%@</message><icon>xx</icon><no_smiley>0</no_smiley>%@</request>",
+                             [ApiService escapeXML:boardId], [ApiService escapeXML:subject], [ApiService escapeXML:message], tokTag];
         for (int retry = 0; retry < 2; retry++) {
             NSString *err = nil;
             NSData *data = [self sendSyncRequestToEndpoint:@"/api.php?action=create_thread" method:@"POST" body:xmlBody error:&err];
