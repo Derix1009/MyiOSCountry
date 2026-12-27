@@ -8,7 +8,7 @@
 @property (strong, nonatomic) UITextField *statusField;
 @property (strong, nonatomic) UITextField *sigField;
 @property (strong, nonatomic) UITextField *oldPassField;
-@property (strong, nonatomic) UITextField *newPassField;
+@property (strong, nonatomic) UITextField *updatedPassField;
 @end
 
 @implementation EditProfileViewController
@@ -33,7 +33,7 @@
     self.statusField = [self makeField:@"Личный текст" secure:NO];
     self.sigField = [self makeField:@"Подпись" secure:NO];
     self.oldPassField = [self makeField:@"Старый пароль" secure:YES];
-    self.newPassField = [self makeField:@"Новый пароль" secure:YES];
+    self.updatedPassField = [self makeField:@"Новый пароль" secure:YES];
     [[ThemeManager shared] applyToTableView:self.tableView];
 
     if ([[ApiService sharedService] isLoggedIn]) {
@@ -77,7 +77,7 @@
     } else {
         if (indexPath.row < 2) {
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            UITextField *f = (indexPath.row == 0) ? self.oldPassField : self.newPassField;
+            UITextField *f = (indexPath.row == 0) ? self.oldPassField : self.updatedPassField;
             f.frame = CGRectMake(15, 7, w, 30);
             [cell.contentView addSubview:f];
         } else {
@@ -102,8 +102,8 @@
             [[[UIAlertView alloc] initWithTitle:ok ? @"Успех" : @"Ошибка" message:ok ? @"Профиль обновлён" : err delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
         }];
     } else if (indexPath.section == 1 && indexPath.row == 2) {
-        if (self.oldPassField.text.length == 0 || self.newPassField.text.length == 0) return;
-        [[ApiService sharedService] changePasswordOld:self.oldPassField.text newPass:self.newPassField.text completion:^(BOOL ok, NSString *err) {
+        if (self.oldPassField.text.length == 0 || self.updatedPassField.text.length == 0) return;
+        [[ApiService sharedService] changePasswordOld:self.oldPassField.text newPass:self.updatedPassField.text completion:^(BOOL ok, NSString *err) {
             [[[UIAlertView alloc] initWithTitle:ok ? @"Успех" : @"Ошибка" message:ok ? @"Пароль изменён" : err delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
         }];
     }
