@@ -1,0 +1,43 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      THEOS: ${{ github.workspace }}/theos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Theos
+        uses: beerpiss/theos-action@v1
+        with:
+          theos-dir: ${{ github.workspace }}/theos
+
+      - name: Build application
+        run: |
+          make clean
+          make DEBUG=0
+
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find .theos/obj -name "MyiOSCountry.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "MyiOSCountry.app not found!"
+            exit 1
+          fi
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -r MyiOSCountry.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyiOSCountry-ipa
+          path: MyiOSCountry.ipa
