@@ -4,7 +4,8 @@ extern NSString *const MICThemeDidChangeNotification;
 
 typedef NS_ENUM(NSInteger, MICDesignStyle) {
     MICDesignStyleModern = 0,
-    MICDesignStyleSkeuomorphic = 1
+    MICDesignStyleSkeuomorphic = 1,
+    MICDesignStyleMD3 = 2
 };
 
 typedef NS_ENUM(NSInteger, MICColorTheme) {

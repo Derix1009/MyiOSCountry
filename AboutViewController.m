@@ -12,9 +12,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"О приложении";
-    if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) {
-        self.edgesForExtendedLayout = UIRectEdgeNone;
-    }
+    if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     [self setupHeader];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
     [self applyTheme];
@@ -29,41 +27,69 @@
 
 - (void)setupHeader {
     ThemeManager *tm = [ThemeManager shared];
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 108)];
-    header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    CGFloat w = self.view.bounds.size.width;
+    UIView *wrap = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 132)];
+    wrap.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
-    UILabel *titleLbl = [[UILabel alloc] initWithFrame:CGRectMake(16, 16, header.bounds.size.width - 32, 28)];
+    UIView *card = [[UIView alloc] initWithFrame:CGRectMake(12, 10, w - 24, 112)];
+    card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    card.layer.cornerRadius = 18.0;
+    card.layer.borderWidth = 1.0;
+    card.layer.borderColor = [tm outlineColor].CGColor;
+    card.backgroundColor = [tm cellBackgroundColor];
+    card.clipsToBounds = YES;
+    [wrap addSubview:card];
+
+    UIImage *pcImg = [UIImage imageNamed:@"pc_profile.png"];
+    if (pcImg) {
+        CGFloat cw = card.bounds.size.width;
+        for (int i = 0; i < 6; i++) {
+            CGFloat sz = 24.0 + (i % 3) * 6.0;
+            CGFloat x = (cw / 6.0) * i + 10.0;
+            UIImageView *iv = [[UIImageView alloc] initWithFrame:CGRectMake(x, -sz - (i * 18.0), sz, sz)];
+            iv.image = pcImg;
+            iv.alpha = 0.25;
+            iv.contentMode = UIViewContentModeScaleAspectFit;
+            [card addSubview:iv];
+            [UIView animateWithDuration:(3.2 + (i % 3) * 0.8) delay:(i * 0.35) options:UIViewAnimationOptionRepeat | UIViewAnimationOptionCurveLinear animations:^{
+                iv.frame = CGRectMake(x, 125.0, sz, sz);
+                iv.transform = CGAffineTransformMakeRotation((i % 2 == 0) ? 0.35 : -0.35);
+            } completion:nil];
+        }
+    }
+
+    UILabel *titleLbl = [[UILabel alloc] initWithFrame:CGRectMake(16, 18, card.bounds.size.width - 32, 28)];
     titleLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     titleLbl.textAlignment = NSTextAlignmentCenter;
     titleLbl.font = [UIFont boldSystemFontOfSize:22];
     titleLbl.textColor = [tm textColor];
     titleLbl.backgroundColor = [UIColor clearColor];
     titleLbl.text = @"MyiOSCountry \uF8FF";
-    [header addSubview:titleLbl];
+    [card addSubview:titleLbl];
 
-    UILabel *authorLbl = [[UILabel alloc] initWithFrame:CGRectMake(16, 46, header.bounds.size.width - 32, 20)];
+    UILabel *authorLbl = [[UILabel alloc] initWithFrame:CGRectMake(16, 48, card.bounds.size.width - 32, 20)];
     authorLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     authorLbl.textAlignment = NSTextAlignmentCenter;
     authorLbl.font = [UIFont systemFontOfSize:15];
     authorLbl.textColor = [tm secondaryTextColor];
     authorLbl.backgroundColor = [UIColor clearColor];
     authorLbl.text = @"by Derix :)";
-    [header addSubview:authorLbl];
+    [card addSubview:authorLbl];
 
     NSString *ver = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"1.1.0";
-    UILabel *verLbl = [[UILabel alloc] initWithFrame:CGRectMake(16, 68, header.bounds.size.width - 32, 26)];
+    UILabel *verLbl = [[UILabel alloc] initWithFrame:CGRectMake(16, 72, card.bounds.size.width - 32, 26)];
     verLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     verLbl.textAlignment = NSTextAlignmentCenter;
     verLbl.font = [UIFont systemFontOfSize:13];
-    verLbl.textColor = [tm secondaryTextColor];
+    verLbl.textColor = [tm accentColor];
     verLbl.backgroundColor = [UIColor clearColor];
     verLbl.userInteractionEnabled = YES;
-    verLbl.text = [NSString stringWithFormat:@"Версия %@%@", ver, tm.betaDesignEnabled ? @" • MD3 BETA" : @""];
+    verLbl.text = [NSString stringWithFormat:@"Версия %@%@", ver, tm.betaDesignEnabled ? @" • Material Design 3" : @""];
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(versionTap)];
     [verLbl addGestureRecognizer:tap];
-    [header addSubview:verLbl];
+    [card addSubview:verLbl];
 
-    self.tableView.tableHeaderView = header;
+    self.tableView.tableHeaderView = wrap;
 }
 
 - (void)versionTap {
@@ -71,9 +97,8 @@
     if (self.versionTapCount >= 5) {
         self.versionTapCount = 0;
         ThemeManager *tm = [ThemeManager shared];
-        tm.betaUnlocked = YES;
-        tm.betaDesignEnabled = YES;
-        [[[UIAlertView alloc] initWithTitle:@"Material Design 3" message:@"BETA дизайн разблокирован и включён!" delegate:nil cancelButtonTitle:@"Круто!" otherButtonTitles:nil] show];
+        tm.designStyle = (tm.designStyle == MICDesignStyleMD3) ? MICDesignStyleModern : MICDesignStyleMD3;
+        [[[UIAlertView alloc] initWithTitle:@"Дизайн переключён" message:tm.betaDesignEnabled ? @"Material Design 3 включён!" : @"Включён Стандартный дизайн!" delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
     }
 }
 
@@ -100,14 +125,10 @@
     return map[code] ?: code;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return [ThemeManager shared].betaUnlocked ? 3 : 2;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) return 3;
-    if (section == 1) return 2;
-    return 1;
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 3 : 2; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    return (indexPath.section == 0) ? 54.0 : 64.0;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -115,16 +136,12 @@
     if (indexPath.section == 0) {
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        cell.backgroundColor = [tm cellBackgroundColor];
+        [tm prepareMD3CardInCell:cell];
         cell.textLabel.textColor = [tm textColor];
         cell.detailTextLabel.textColor = [tm secondaryTextColor];
-        if (indexPath.row == 0) {
-            cell.textLabel.text = @"Устройство";
-            cell.detailTextLabel.text = [AboutViewController deviceModelName];
-        } else if (indexPath.row == 1) {
-            cell.textLabel.text = @"Версия iOS";
-            cell.detailTextLabel.text = [[UIDevice currentDevice] systemVersion];
-        } else {
+        if (indexPath.row == 0) { cell.textLabel.text = @"Устройство"; cell.detailTextLabel.text = [AboutViewController deviceModelName]; }
+        else if (indexPath.row == 1) { cell.textLabel.text = @"Версия iOS"; cell.detailTextLabel.text = [[UIDevice currentDevice] systemVersion]; }
+        else {
             cell.textLabel.text = @"Архитектура";
 #if defined(__LP64__)
             cell.detailTextLabel.text = @"arm64";
@@ -135,21 +152,11 @@
         return cell;
     }
 
-    if (indexPath.section == 2) {
-        UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-        cell.backgroundColor = [tm cellBackgroundColor];
-        cell.textLabel.textColor = [tm accentColor];
-        cell.textLabel.textAlignment = NSTextAlignmentCenter;
-        cell.textLabel.text = tm.betaDesignEnabled ? @"Выключить BETA дизайн (MD3)" : @"Включить BETA дизайн (MD3)";
-        return cell;
-    }
-
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    cell.backgroundColor = [tm cellBackgroundColor];
+    [tm prepareMD3CardInCell:cell];
     cell.textLabel.textColor = [tm textColor];
     cell.detailTextLabel.textColor = [tm secondaryTextColor];
-
     if (indexPath.row == 0) {
         cell.imageView.image = [MICIcons githubIconWithColor:[tm textColor]];
         cell.textLabel.text = @"Разработчик";
@@ -167,9 +174,6 @@
     if (indexPath.section == 1) {
         NSString *url = (indexPath.row == 0) ? @"https://github.com/Derix1009" : @"https://t.me/teacher_jailbreak";
         [[UIApplication sharedApplication] openURL:[NSURL URLWithString:url]];
-    } else if (indexPath.section == 2) {
-        ThemeManager *tm = [ThemeManager shared];
-        tm.betaDesignEnabled = !tm.betaDesignEnabled;
     }
 }
 

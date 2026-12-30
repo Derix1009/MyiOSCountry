@@ -7,173 +7,18 @@
 #import "MICIcons.h"
 #import "ThemeManager.h"
 #import "ApiService.h"
-#import <objc/message.h>
 
-@interface MICNavController : UINavigationController <UINavigationControllerDelegate>
-@property (strong, nonatomic) UIView *md3Bar;
-@property (strong, nonatomic) UIView *md3Line;
-@property (strong, nonatomic) UILabel *md3TitleLabel;
-@property (strong, nonatomic) UIButton *md3BackBtn;
-@property (strong, nonatomic) NSMutableArray *md3RightBtns;
-- (void)refreshMD3Bar;
+@interface MICNavController : UINavigationController
 @end
 
 @implementation MICNavController
-
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.delegate = self;
-    self.md3RightBtns = [NSMutableArray array];
-
-    self.md3Bar = [[UIView alloc] initWithFrame:CGRectZero];
-    self.md3Line = [[UIView alloc] initWithFrame:CGRectZero];
-    [self.md3Bar addSubview:self.md3Line];
-
-    self.md3BackBtn = [UIButton buttonWithType:UIButtonTypeCustom];
-    [self.md3BackBtn addTarget:self action:@selector(md3BackTap) forControlEvents:UIControlEventTouchUpInside];
-    [self.md3Bar addSubview:self.md3BackBtn];
-
-    self.md3TitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-    self.md3TitleLabel.font = [UIFont boldSystemFontOfSize:20];
-    self.md3TitleLabel.backgroundColor = [UIColor clearColor];
-    [self.md3Bar addSubview:self.md3TitleLabel];
-
-    [self.view addSubview:self.md3Bar];
-}
-
-- (void)md3BackTap { [self popViewControllerAnimated:YES]; }
-
-- (void)navigationController:(UINavigationController *)navigationController willShowViewController:(UIViewController *)viewController animated:(BOOL)animated {
-    if ([ThemeManager shared].betaDesignEnabled) {
-        if ([viewController respondsToSelector:@selector(setAutomaticallyAdjustsScrollViewInsets:)]) {
-            viewController.automaticallyAdjustsScrollViewInsets = NO;
-        }
-        if ([viewController isKindOfClass:[UITableViewController class]]) {
-            UITableView *tv = ((UITableViewController *)viewController).tableView;
-            tv.contentInset = UIEdgeInsetsMake(6, 0, 16, 0);
-            tv.scrollIndicatorInsets = UIEdgeInsetsZero;
-        }
-    }
-    [self refreshMD3Bar];
-}
-
-- (UIImage *)iconForBarItem:(UIBarButtonItem *)item color:(UIColor *)color {
-    NSString *sel = NSStringFromSelector(item.action);
-    UIImage *base = nil;
-    if ([sel rangeOfString:@"search"].location != NSNotFound) base = [MICIcons searchIcon];
-    else if ([sel rangeOfString:@"load"].location != NSNotFound || [sel rangeOfString:@"reload"].location != NSNotFound) base = [MICIcons refreshIcon];
-    else if ([sel rangeOfString:@"new"].location != NSNotFound || [sel rangeOfString:@"add"].location != NSNotFound) base = [MICIcons addIcon];
-    else if ([sel rangeOfString:@"share"].location != NSNotFound || [sel rangeOfString:@"Menu"].location != NSNotFound) base = [MICIcons shareIcon];
-    else if ([sel rangeOfString:@"send"].location != NSNotFound || [sel rangeOfString:@"reply"].location != NSNotFound || [sel rangeOfString:@"comment"].location != NSNotFound) base = [MICIcons editIcon];
-    return base ? [MICIcons tintImage:base withColor:color] : nil;
-}
-
-- (void)refreshMD3Bar {
-    ThemeManager *tm = [ThemeManager shared];
-    BOOL md3 = tm.betaDesignEnabled;
-    if (self.navigationBarHidden != md3) [self setNavigationBarHidden:md3 animated:NO];
-    self.md3Bar.hidden = !md3;
-    if (!md3) return;
-
-    [self.view bringSubviewToFront:self.md3Bar];
-    self.md3Bar.backgroundColor = [tm cellBackgroundColor];
-    self.md3Line.backgroundColor = [tm outlineColor];
-    self.md3TitleLabel.textColor = [tm textColor];
-    [self.md3BackBtn setImage:[MICIcons tintImage:[MICIcons backIcon] withColor:[tm textColor]] forState:UIControlStateNormal];
-
-    UIViewController *topVC = self.topViewController;
-    self.md3TitleLabel.text = topVC.title ?: @"MyiOSCountry";
-    self.md3BackBtn.hidden = (self.viewControllers.count <= 1);
-
-    for (UIView *v in self.md3RightBtns) [v removeFromSuperview];
-    [self.md3RightBtns removeAllObjects];
-
-    NSMutableArray *allItems = [NSMutableArray array];
-    if (topVC.navigationItem.rightBarButtonItems.count > 0) [allItems addObjectsFromArray:topVC.navigationItem.rightBarButtonItems];
-    else if (topVC.navigationItem.rightBarButtonItem) [allItems addObject:topVC.navigationItem.rightBarButtonItem];
-    if (topVC.navigationItem.leftBarButtonItem && self.viewControllers.count <= 1) [allItems addObject:topVC.navigationItem.leftBarButtonItem];
-
-    for (NSInteger i = 0; i < (NSInteger)allItems.count; i++) {
-        UIBarButtonItem *item = allItems[i];
-        UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
-        b.tag = i;
-        UIImage *ico = [self iconForBarItem:item color:[tm accentColor]];
-        if (ico) {
-            [b setImage:ico forState:UIControlStateNormal];
-        } else {
-            b.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-            [b setTitleColor:[tm accentColor] forState:UIControlStateNormal];
-            [b setTitle:(item.title ?: @"•••") forState:UIControlStateNormal];
-        }
-        [b addTarget:self action:@selector(md3RightTap:) forControlEvents:UIControlEventTouchUpInside];
-        [self.md3Bar addSubview:b];
-        [self.md3RightBtns addObject:b];
-    }
-    [self.view setNeedsLayout];
-}
-
-- (void)md3RightTap:(UIButton *)sender {
-    UIViewController *topVC = self.topViewController;
-    NSMutableArray *allItems = [NSMutableArray array];
-    if (topVC.navigationItem.rightBarButtonItems.count > 0) [allItems addObjectsFromArray:topVC.navigationItem.rightBarButtonItems];
-    else if (topVC.navigationItem.rightBarButtonItem) [allItems addObject:topVC.navigationItem.rightBarButtonItem];
-    if (topVC.navigationItem.leftBarButtonItem && self.viewControllers.count <= 1) [allItems addObject:topVC.navigationItem.leftBarButtonItem];
-
-    if (sender.tag >= 0 && sender.tag < (NSInteger)allItems.count) {
-        UIBarButtonItem *item = allItems[sender.tag];
-        if (item.target && item.action && [item.target respondsToSelector:item.action]) {
-            ((void (*)(id, SEL, id))objc_msgSend)(item.target, item.action, item);
-        }
-    }
-}
-
-- (void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    if (![ThemeManager shared].betaDesignEnabled) return;
-
-    CGRect sf = [[UIApplication sharedApplication] statusBarFrame];
-    CGFloat topPad = MIN(sf.size.width, sf.size.height);
-    if (topPad < 20.0) topPad = 20.0;
-    CGFloat barH = topPad + 56.0;
-    CGFloat w = self.view.bounds.size.width;
-
-    self.md3Bar.frame = CGRectMake(0, 0, w, barH);
-    self.md3Line.frame = CGRectMake(0, barH - 0.5, w, 0.5);
-    CGFloat y = topPad + 8.0;
-    CGFloat leftX = self.md3BackBtn.hidden ? 16.0 : 52.0;
-    self.md3BackBtn.frame = CGRectMake(6, y, 40, 40);
-
-    CGFloat rightX = w - 8.0;
-    for (UIButton *b in self.md3RightBtns) {
-        CGFloat bw = b.currentImage ? 40.0 : MAX(44.0, [b.currentTitle sizeWithFont:b.titleLabel.font].width + 16.0);
-        rightX -= bw;
-        b.frame = CGRectMake(rightX, y, bw, 40);
-        rightX -= 4.0;
-    }
-    self.md3TitleLabel.frame = CGRectMake(leftX, y, MAX(80.0, rightX - leftX - 6.0), 40);
-
-    CGFloat bottomPad = (self.tabBarController && [ThemeManager shared].betaDesignEnabled) ? 68.0 : 0.0;
-    CGRect contentFrame = CGRectMake(0, barH, w, self.view.bounds.size.height - barH - bottomPad);
-    self.topViewController.view.frame = contentFrame;
-    if ([self.topViewController respondsToSelector:@selector(setAutomaticallyAdjustsScrollViewInsets:)]) {
-        self.topViewController.automaticallyAdjustsScrollViewInsets = NO;
-    }
-    if ([self.topViewController isKindOfClass:[UITableViewController class]]) {
-        UITableView *tv = ((UITableViewController *)self.topViewController).tableView;
-        if (tv.contentOffset.y < -6.0 && tv.contentInset.top == 6.0) {
-            tv.contentOffset = CGPointMake(0, -6.0);
-        }
-    }
-}
-
 - (UIStatusBarStyle)preferredStatusBarStyle {
     ThemeManager *tm = [ThemeManager shared];
-    if (tm.colorTheme == MICColorThemeDark || (tm.designStyle == MICDesignStyleSkeuomorphic && !tm.betaDesignEnabled)) {
+    if (tm.colorTheme == MICColorThemeDark || tm.designStyle == MICDesignStyleSkeuomorphic) {
         return UIStatusBarStyleLightContent;
     }
     return UIStatusBarStyleDefault;
 }
-
 @end
 
 @interface MICTabBarController : UITabBarController
@@ -183,7 +28,7 @@
 @property (strong, nonatomic) NSMutableArray *md3IconViews;
 @property (strong, nonatomic) NSMutableArray *md3Labels;
 @property (strong, nonatomic) UIView *md3Pill;
-- (void)refreshMD3TabBar;
+- (void)refreshMD3TabBarAnimated:(BOOL)animated;
 @end
 
 @implementation MICTabBarController
@@ -198,7 +43,7 @@
     self.md3TopLine = [[UIView alloc] initWithFrame:CGRectZero];
     [self.md3TabBar addSubview:self.md3TopLine];
 
-    self.md3Pill = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 56, 30)];
+    self.md3Pill = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 58, 30)];
     self.md3Pill.layer.cornerRadius = 15.0;
     [self.md3TabBar addSubview:self.md3Pill];
     [self.view addSubview:self.md3TabBar];
@@ -234,13 +79,20 @@
         [self.md3IconViews addObject:iv];
         [self.md3Labels addObject:lbl];
     }
-    [self refreshMD3TabBar];
+    [self refreshMD3TabBarAnimated:NO];
 }
 
-- (void)tabTap:(UIButton *)sender { self.selectedIndex = sender.tag; [self refreshMD3TabBar]; }
-- (void)setSelectedIndex:(NSUInteger)selectedIndex { [super setSelectedIndex:selectedIndex]; [self refreshMD3TabBar]; }
+- (void)tabTap:(UIButton *)sender {
+    self.selectedIndex = sender.tag;
+    [self refreshMD3TabBarAnimated:YES];
+}
 
-- (void)refreshMD3TabBar {
+- (void)setSelectedIndex:(NSUInteger)selectedIndex {
+    [super setSelectedIndex:selectedIndex];
+    [self refreshMD3TabBarAnimated:YES];
+}
+
+- (void)refreshMD3TabBarAnimated:(BOOL)animated {
     ThemeManager *tm = [ThemeManager shared];
     BOOL md3 = tm.betaDesignEnabled;
     self.tabBar.hidden = md3;
@@ -262,7 +114,17 @@
         lbl.textColor = sel ? [tm textColor] : [tm secondaryTextColor];
         lbl.font = sel ? [UIFont boldSystemFontOfSize:11] : [UIFont systemFontOfSize:11];
     }
-    [self.view setNeedsLayout];
+
+    NSInteger cnt = MAX(1, (NSInteger)self.md3Buttons.count);
+    CGFloat bw = self.view.bounds.size.width / cnt;
+    CGRect targetPill = CGRectMake(self.selectedIndex * bw + (bw - 58.0) / 2.0, 8.0, 58.0, 30.0);
+    if (animated && bw > 0) {
+        [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
+            self.md3Pill.frame = targetPill;
+        } completion:nil];
+    } else {
+        self.md3Pill.frame = targetPill;
+    }
 }
 
 - (void)viewDidLayoutSubviews {
@@ -346,16 +208,8 @@
     [[ThemeManager shared] applyToWindow:self.window];
     if ([self.window.rootViewController isKindOfClass:[MICTabBarController class]]) {
         MICTabBarController *tab = (MICTabBarController *)self.window.rootViewController;
-        [tab refreshMD3TabBar];
+        [tab refreshMD3TabBarAnimated:NO];
         for (UIViewController *vc in tab.viewControllers) {
-            if ([vc isKindOfClass:[MICNavController class]]) {
-                MICNavController *nav = (MICNavController *)vc;
-                [nav refreshMD3Bar];
-                if ([nav.topViewController isKindOfClass:[UITableViewController class]]) {
-                    UITableView *tv = ((UITableViewController *)nav.topViewController).tableView;
-                    tv.contentInset = [ThemeManager shared].betaDesignEnabled ? UIEdgeInsetsMake(6, 0, 16, 0) : UIEdgeInsetsZero;
-                }
-            }
             if ([vc respondsToSelector:@selector(setNeedsStatusBarAppearanceUpdate)]) [vc setNeedsStatusBarAppearanceUpdate];
         }
     }

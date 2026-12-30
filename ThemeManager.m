@@ -5,7 +5,6 @@ NSString *const MICThemeDidChangeNotification = @"MICThemeDidChangeNotification"
 static NSString *const kPrefStyle = @"mic_design_style";
 static NSString *const kPrefTheme = @"mic_color_theme";
 static NSString *const kPrefBetaUnlocked = @"mic_beta_unlocked";
-static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
 
 @implementation ThemeManager
 
@@ -23,9 +22,16 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
         _designStyle = [ud integerForKey:kPrefStyle];
         _colorTheme = [ud integerForKey:kPrefTheme];
         _betaUnlocked = [ud boolForKey:kPrefBetaUnlocked];
-        _betaDesignEnabled = [ud boolForKey:kPrefBetaEnabled];
     }
     return self;
+}
+
+- (BOOL)betaDesignEnabled {
+    return (self.designStyle == MICDesignStyleMD3);
+}
+
+- (void)setBetaDesignEnabled:(BOOL)betaDesignEnabled {
+    self.designStyle = betaDesignEnabled ? MICDesignStyleMD3 : MICDesignStyleModern;
 }
 
 - (void)setDesignStyle:(MICDesignStyle)designStyle {
@@ -46,13 +52,6 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     _betaUnlocked = betaUnlocked;
     [[NSUserDefaults standardUserDefaults] setBool:betaUnlocked forKey:kPrefBetaUnlocked];
     [[NSUserDefaults standardUserDefaults] synchronize];
-}
-
-- (void)setBetaDesignEnabled:(BOOL)betaDesignEnabled {
-    _betaDesignEnabled = betaDesignEnabled;
-    [[NSUserDefaults standardUserDefaults] setBool:betaDesignEnabled forKey:kPrefBetaEnabled];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-    [[NSNotificationCenter defaultCenter] postNotificationName:MICThemeDidChangeNotification object:nil];
 }
 
 - (UIColor *)backgroundColor {
@@ -129,6 +128,14 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     return [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
 }
 
++ (UIImage *)solidImageWithColor:(UIColor *)c {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), YES, 0.0);
+    [c setFill]; UIRectFill(CGRectMake(0, 0, 1, 1));
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
 + (UIImage *)gradientImageWithTop:(UIColor *)top bottom:(UIColor *)bottom height:(CGFloat)h {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, h), YES, 0.0);
     CGContextRef ctx = UIGraphicsGetCurrentContext();
@@ -136,8 +143,7 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     NSArray *colors = @[(id)top.CGColor, (id)bottom.CGColor];
     CGGradientRef grad = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)colors, NULL);
     CGContextDrawLinearGradient(ctx, grad, CGPointMake(0, 0), CGPointMake(0, h), 0);
-    CGGradientRelease(grad);
-    CGColorSpaceRelease(cs);
+    CGGradientRelease(grad); CGColorSpaceRelease(cs);
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
     return [img resizableImageWithCapInsets:UIEdgeInsetsZero];
@@ -146,9 +152,15 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
 - (void)applyToNavigationController:(UINavigationController *)nav {
     UINavigationBar *bar = nav.navigationBar;
     BOOL dark = (self.colorTheme == MICColorThemeDark);
-    BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic) && !self.betaDesignEnabled;
+    BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic);
 
-    if (skeuo) {
+    if (self.betaDesignEnabled) {
+        UIColor *bg = dark ? [UIColor colorWithRed:0.13 green:0.12 blue:0.15 alpha:1.0] : [UIColor colorWithRed:0.953 green:0.929 blue:0.969 alpha:1.0];
+        [bar setBackgroundImage:[ThemeManager solidImageWithColor:bg] forBarMetrics:UIBarMetricsDefault];
+        if ([bar respondsToSelector:@selector(setShadowImage:)]) bar.shadowImage = [[UIImage alloc] init];
+        bar.tintColor = [self accentColor];
+        bar.titleTextAttributes = @{NSForegroundColorAttributeName: [self textColor]};
+    } else if (skeuo) {
         UIColor *top = dark ? [UIColor colorWithRed:0.22 green:0.24 blue:0.28 alpha:1.0] : [UIColor colorWithRed:0.45 green:0.56 blue:0.71 alpha:1.0];
         UIColor *bot = dark ? [UIColor colorWithRed:0.09 green:0.10 blue:0.13 alpha:1.0] : [UIColor colorWithRed:0.21 green:0.33 blue:0.51 alpha:1.0];
         [bar setBackgroundImage:[ThemeManager gradientImageWithTop:top bottom:bot height:44] forBarMetrics:UIBarMetricsDefault];
@@ -183,7 +195,7 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     if (![window.rootViewController isKindOfClass:[UITabBarController class]]) return;
     UITabBarController *tab = (UITabBarController *)window.rootViewController;
     BOOL dark = (self.colorTheme == MICColorThemeDark);
-    BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic) && !self.betaDesignEnabled;
+    BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic);
 
     if (skeuo) {
         tab.tabBar.backgroundImage = [ThemeManager gradientImageWithTop:[UIColor colorWithWhite:0.20 alpha:1.0] bottom:[UIColor colorWithWhite:0.05 alpha:1.0] height:49];
@@ -259,14 +271,14 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     cell.backgroundColor = [UIColor clearColor];
     cell.contentView.backgroundColor = [UIColor clearColor];
     if (!card) {
-        card = [[UIView alloc] initWithFrame:CGRectInset(cell.contentView.bounds, 12, 5)];
+        card = [[UIView alloc] initWithFrame:CGRectInset(cell.contentView.bounds, 12, 4)];
         card.tag = 9001;
         card.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         card.layer.cornerRadius = 16.0;
         card.layer.borderWidth = 1.0;
         [cell.contentView insertSubview:card atIndex:0];
     }
-    card.frame = CGRectInset(cell.contentView.bounds, 12, 5);
+    card.frame = CGRectInset(cell.contentView.bounds, 12, 4);
     card.backgroundColor = [self cellBackgroundColor];
     card.layer.borderColor = [self outlineColor].CGColor;
     return card;
@@ -311,10 +323,8 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     sLbl.frame = CGRectMake(14, 48, cw - 28, 16);
     bLbl.frame = CGRectMake(cw - 14 - badgeW, 14, badgeW, 22);
 
-    tLbl.text = title;
-    tLbl.textColor = [self textColor];
-    sLbl.text = subtitle;
-    sLbl.textColor = [self secondaryTextColor];
+    tLbl.text = title; tLbl.textColor = [self textColor];
+    sLbl.text = subtitle; sLbl.textColor = [self secondaryTextColor];
     bLbl.hidden = (badge.length == 0);
     bLbl.text = badge;
     bLbl.backgroundColor = [self primaryContainerColor];
