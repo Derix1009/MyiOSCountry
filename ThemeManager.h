@@ -18,6 +18,8 @@ typedef NS_ENUM(NSInteger, MICColorTheme) {
 
 @property (assign, nonatomic) MICDesignStyle designStyle;
 @property (assign, nonatomic) MICColorTheme colorTheme;
+@property (assign, nonatomic) BOOL betaUnlocked;
+@property (assign, nonatomic) BOOL betaDesignEnabled;
 
 - (UIColor *)backgroundColor;
 - (UIColor *)cellBackgroundColor;

@@ -2,6 +2,8 @@
 #import "ApiService.h"
 #import "ThemeManager.h"
 #import "ChatViewController.h"
+#import "MICSmileys.h"
+#import "MICBBCodeToolbar.h"
 
 @interface MICReplyVC : UIViewController
 @property (copy, nonatomic) NSString *threadId;
@@ -25,6 +27,7 @@
     self.bodyView.textColor = [tm textColor];
     self.bodyView.layer.borderColor = [tm secondaryTextColor].CGColor;
     self.bodyView.layer.borderWidth = 1.0;
+    self.bodyView.inputAccessoryView = [MICBBCodeToolbar toolbarForTextView:self.bodyView parentView:self.view];
     [self.view addSubview:self.bodyView];
 }
 - (void)viewDidLayoutSubviews {
@@ -115,10 +118,7 @@
 
 - (void)loadPage {
     [[ApiService sharedService] getMessagesForThread:self.thread.threadId start:self.start completion:^(MICMessagePage *page, NSString *errorMessage) {
-        if (errorMessage) {
-            [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
-            return;
-        }
+        if (errorMessage) { [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show]; return; }
         self.messages = page.messages;
         self.total = page.total;
         NSInteger current = (self.start / 15) + 1;
@@ -163,8 +163,9 @@
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     MICMessage *m = self.messages[indexPath.row];
     CGFloat w = MAX(200.0, tableView.bounds.size.width - 36.0);
-    CGSize sz = [m.body ?: @"" sizeWithFont:[UIFont systemFontOfSize:14] constrainedToSize:CGSizeMake(w, 10000) lineBreakMode:NSLineBreakByWordWrapping];
-    return MAX(64.0, sz.height + 50.0);
+    NSAttributedString *attr = [MICSmileys attributedStringForBBCode:m.body font:[UIFont systemFontOfSize:14] textColor:[UIColor blackColor]];
+    CGRect r = [attr boundingRectWithSize:CGSizeMake(w, 10000) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading context:nil];
+    return MAX(64.0, ceil(r.size.height) + 52.0);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -179,10 +180,9 @@
     ThemeManager *tm = [ThemeManager shared];
     cell.backgroundColor = [tm cellBackgroundColor];
     cell.textLabel.textColor = [tm secondaryTextColor];
-    cell.detailTextLabel.textColor = [tm textColor];
     MICMessage *m = self.messages[indexPath.row];
     cell.textLabel.text = [NSString stringWithFormat:@"#%ld %@ [%ld] (%@)", (long)m.position, m.poster ?: @"", (long)m.posterRep, [ApiService formatDate:m.postTime]];
-    cell.detailTextLabel.text = m.body ?: @"";
+    cell.detailTextLabel.attributedText = [MICSmileys attributedStringForBBCode:m.body font:[UIFont systemFontOfSize:14] textColor:[tm textColor]];
     return cell;
 }
 

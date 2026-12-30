@@ -15,11 +15,14 @@
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 - (void)applyTheme { [[ThemeManager shared] applyToTableView:self.tableView]; }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return [ThemeManager shared].betaUnlocked ? 4 : 3;
+}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     if (section == 0) return @"Стиль и дизайн";
     if (section == 1) return @"Тема";
-    return @"Профиль";
+    if (section == 2) return @"Профиль";
+    return @"Экспериментально";
 }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     return (section < 2) ? 2 : 1;
@@ -39,10 +42,14 @@
         cell.textLabel.text = (indexPath.row == 0) ? @"Светлая" : @"Тёмная";
         BOOL sel = (indexPath.row == 0) ? (tm.colorTheme == MICColorThemeLight) : (tm.colorTheme == MICColorThemeDark);
         cell.accessoryType = sel ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-    } else {
+    } else if (indexPath.section == 2) {
         cell.textLabel.text = @"Редактировать профиль и пароль";
         cell.detailTextLabel.text = @"Имя, город, подпись, смена пароля";
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    } else {
+        cell.textLabel.text = @"BETA дизайн (Material Design 3)";
+        cell.detailTextLabel.text = @"Палитра и карточки в стиле MD3";
+        cell.accessoryType = tm.betaDesignEnabled ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     }
     return cell;
 }
@@ -54,13 +61,15 @@
         tm.designStyle = (indexPath.row == 0) ? MICDesignStyleModern : MICDesignStyleSkeuomorphic;
     } else if (indexPath.section == 1) {
         tm.colorTheme = (indexPath.row == 0) ? MICColorThemeLight : MICColorThemeDark;
-    } else {
+    } else if (indexPath.section == 2) {
         if (![[ApiService sharedService] isLoggedIn]) {
             [[[UIAlertView alloc] initWithTitle:@"Вход" message:@"Сначала войдите в аккаунт" delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
             return;
         }
         EditProfileViewController *vc = [[EditProfileViewController alloc] initWithStyle:UITableViewStyleGrouped];
         [self.navigationController pushViewController:vc animated:YES];
+    } else {
+        tm.betaDesignEnabled = !tm.betaDesignEnabled;
     }
 }
 

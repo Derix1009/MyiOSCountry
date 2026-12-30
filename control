@@ -1,0 +1,9 @@
+Package: com.derix.myioscountry
+Name: MyiOSCountry
+Version: 1.1.0
+Architecture: iphoneos-arm
+Description: Лёгкий нативный клиент форума Моя Интернет Страна (myintcountry.ru) для iOS 6–16+.
+Maintainer: Derix1009
+Author: Derix1009
+Section: Networking
+Depends: firmware (>= 6.0)
