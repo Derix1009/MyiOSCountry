@@ -1,4 +1,4 @@
-name: Build iOS IPA
+name: Build iOS IPA and DEB
 
 on:
   push:
@@ -25,12 +25,12 @@ jobs:
           os.makedirs("Resources", exist_ok=True)
           Image.new("RGB", (640, 1136), (25, 25, 30)).save("Resources/Default-568h@2x.png")
           Image.new("RGB", (1125, 2436), (25, 25, 30)).save("Resources/Default-812h@3x.png")
+          Image.new("RGB", (768, 1024), (25, 25, 30)).save("Resources/Default-Portrait~ipad.png")
+          Image.new("RGB", (1536, 2048), (25, 25, 30)).save("Resources/Default-Portrait@2x~ipad.png")
           if os.path.exists("Resources/icon.png"):
               im = Image.open("Resources/icon.png").convert("RGBA")
-              for name, sz in [("Icon.png", 57), ("Icon@2x.png", 114), ("Icon-60@2x.png", 120), ("Icon-60@3x.png", 180)]:
+              for name, sz in [("Icon.png", 57), ("Icon@2x.png", 114), ("Icon-60@2x.png", 120), ("Icon-60@3x.png", 180), ("Icon-76.png", 76), ("Icon-76@2x.png", 152)]:
                   im.resize((sz, sz), Image.LANCZOS).save(f"Resources/{name}")
-          else:
-              print("WARNING: Resources/icon.png not found, skipping icons")
           '
 
       - name: Install Theos and toolchain
@@ -44,24 +44,51 @@ jobs:
           curl -fSL https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu22.04.tar.xz | tar -xJ -C "$THEOS/toolchain"
           ln -sfn "$THEOS/toolchain/linux/iphone" "$THEOS/toolchain/swift"
 
-      - name: Build application
+      - name: Build IPA and DEB packages
         run: |
-          make clean
-          make DEBUG=0
-
-      - name: Package IPA
-        run: |
-          APP_PATH=$(find .theos/obj -name "MyiOSCountry.app" -type d | head -n 1)
-          if [ -z "$APP_PATH" ]; then
-            echo "MyiOSCountry.app not found!"
-            exit 1
+          mkdir -p layout/DEBIAN
+          cat << 'EOF' > layout/DEBIAN/postinst
+          #!/bin/sh
+          if [ -x /usr/bin/uicache ]; then
+              /usr/bin/uicache
+          elif [ -x /var/jb/usr/bin/uicache ]; then
+              /var/jb/usr/bin/uicache
           fi
+          exit 0
+          EOF
+          chmod 0755 layout/DEBIAN/postinst
+
+          make clean
+          make package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_COMPRESSION=gzip
+          APP_PATH=".theos/_/Applications/MyiOSCountry.app"
+          if [ ! -d "$APP_PATH" ]; then
+            APP_PATH=".theos/obj/MyiOSCountry.app"
+          fi
+          echo "Using APP_PATH=$APP_PATH"
+          lipo -info "$APP_PATH/MyiOSCountry" || true
+          python3 -c "
+          import plistlib
+          p = '$APP_PATH/Info.plist'
+          with open(p, 'rb') as f: d = plistlib.load(f)
+          d['UIDeviceFamily'] = [1, 2]
+          d['UILaunchImages~ipad'] = [{'UILaunchImageMinimumOSVersion': '7.0', 'UILaunchImageName': 'Default-Portrait', 'UILaunchImageOrientation': 'Portrait', 'UILaunchImageSize': '{768, 1024}'}]
+          with open(p, 'wb') as f: plistlib.dump(d, f)
+          "
           mkdir -p Payload
           cp -r "$APP_PATH" Payload/
           zip -r MyiOSCountry.ipa Payload
+
+          make clean
+          make package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64 THEOS_PACKAGE_COMPRESSION=gzip
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: MyiOSCountry-ipa
           path: MyiOSCountry.ipa
+
+      - name: Upload DEB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyiOSCountry-debs
+          path: packages/*.deb
