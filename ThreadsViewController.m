@@ -34,14 +34,15 @@
     self.bodyView.font = [UIFont systemFontOfSize:15];
     self.bodyView.backgroundColor = [tm cellBackgroundColor];
     self.bodyView.textColor = [tm textColor];
-    self.bodyView.layer.borderColor = [tm secondaryTextColor].CGColor;
+    self.bodyView.layer.borderColor = [tm outlineColor].CGColor;
     self.bodyView.layer.borderWidth = 1.0;
+    self.bodyView.layer.cornerRadius = 10.0;
     self.bodyView.inputAccessoryView = [MICBBCodeToolbar toolbarForTextView:self.bodyView parentView:self.view];
     [self.view addSubview:self.bodyView];
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    CGFloat top = 10, bottom = 10, left = 10, right = 10;
+    CGFloat top = 12, bottom = 12, left = 12, right = 12;
     UIEdgeInsets ins = UIEdgeInsetsZero;
     SEL saSel = NSSelectorFromString(@"safeAreaInsets");
     if ([self.view respondsToSelector:saSel]) {
@@ -52,8 +53,8 @@
     top += ins.top; bottom += ins.bottom; left += ins.left; right += ins.right;
     CGFloat w = self.view.bounds.size.width - left - right;
     CGFloat maxH = self.view.bounds.size.height - top - bottom - 54;
-    self.subjectField.frame = CGRectMake(left, top, w, 34);
-    self.bodyView.frame = CGRectMake(left, top + 42, w, MIN(150.0, MAX(90.0, maxH)));
+    self.subjectField.frame = CGRectMake(left, top, w, 36);
+    self.bodyView.frame = CGRectMake(left, top + 44, w, MIN(150.0, MAX(90.0, maxH)));
 }
 - (BOOL)textFieldShouldReturn:(UITextField *)textField { [self.bodyView becomeFirstResponder]; return YES; }
 - (void)cancelTap { [self dismissViewControllerAnimated:YES completion:nil]; }
@@ -77,6 +78,7 @@
 @property (strong, nonatomic) MICBoard *board;
 @property (strong, nonatomic) NSMutableArray *threads;
 @property (assign, nonatomic) BOOL hasMore;
+@property (strong, nonatomic) UIButton *fab;
 @end
 
 @implementation ThreadsViewController
@@ -97,12 +99,20 @@
         self.refreshControl = rc;
     }
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(newThreadTap)];
+    self.fab = [[ThemeManager shared] makeFABWithTitle:@"+" target:self action:@selector(newThreadTap)];
+    [self.tableView addSubview:self.fab];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
     [self applyTheme];
     [self reloadThreads];
 }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
-- (void)applyTheme { [[ThemeManager shared] applyToTableView:self.tableView]; }
+- (void)applyTheme {
+    ThemeManager *tm = [ThemeManager shared];
+    [tm applyToTableView:self.tableView];
+    [tm layoutFAB:self.fab inTableView:self.tableView];
+}
+- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [[ThemeManager shared] layoutFAB:self.fab inTableView:self.tableView]; }
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView { [[ThemeManager shared] layoutFAB:self.fab inTableView:self.tableView]; }
 - (void)reloadThreads { [self loadFromStart:0]; }
 
 - (void)loadFromStart:(NSInteger)start {
@@ -131,7 +141,10 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.threads.count + (self.hasMore ? 1 : 0); }
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return (indexPath.row >= (NSInteger)self.threads.count) ? 46.0 : 62.0; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.row >= (NSInteger)self.threads.count) return 48.0;
+    return [ThemeManager shared].betaDesignEnabled ? 82.0 : 62.0;
+}
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
@@ -153,12 +166,14 @@
         cell.textLabel.numberOfLines = 2;
         cell.detailTextLabel.font = [UIFont systemFontOfSize:12];
     }
-    cell.backgroundColor = [tm cellBackgroundColor];
-    cell.textLabel.textColor = [tm textColor];
-    cell.detailTextLabel.textColor = [tm secondaryTextColor];
     MICThread *t = self.threads[indexPath.row];
-    cell.textLabel.text = t.isLocked ? [NSString stringWithFormat:@"[Закрыто] %@", t.subject] : t.subject;
-    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ | Ответов: %ld | %@", t.starterName ?: @"", (long)t.replies, [ApiService formatDate:t.lastPostTime]];
+    NSString *subj = t.isLocked ? [NSString stringWithFormat:@"[Закрыто] %@", t.subject] : t.subject;
+    NSString *sub = [NSString stringWithFormat:@"%@ • %@", t.starterName ?: @"", [ApiService formatDate:t.lastPostTime]];
+    [tm configureMD3Cell:cell title:subj subtitle:sub badge:[NSString stringWithFormat:@"%ld", (long)t.replies]];
+    if (!tm.betaDesignEnabled) {
+        cell.textLabel.textColor = [tm textColor];
+        cell.detailTextLabel.textColor = [tm secondaryTextColor];
+    }
     return cell;
 }
 

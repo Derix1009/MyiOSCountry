@@ -44,6 +44,16 @@
 - (void)md3BackTap { [self popViewControllerAnimated:YES]; }
 
 - (void)navigationController:(UINavigationController *)navigationController willShowViewController:(UIViewController *)viewController animated:(BOOL)animated {
+    if ([ThemeManager shared].betaDesignEnabled) {
+        if ([viewController respondsToSelector:@selector(setAutomaticallyAdjustsScrollViewInsets:)]) {
+            viewController.automaticallyAdjustsScrollViewInsets = NO;
+        }
+        if ([viewController isKindOfClass:[UITableViewController class]]) {
+            UITableView *tv = ((UITableViewController *)viewController).tableView;
+            tv.contentInset = UIEdgeInsetsMake(6, 0, 16, 0);
+            tv.scrollIndicatorInsets = UIEdgeInsetsZero;
+        }
+    }
     [self refreshMD3Bar];
 }
 
@@ -143,7 +153,17 @@
     self.md3TitleLabel.frame = CGRectMake(leftX, y, MAX(80.0, rightX - leftX - 6.0), 40);
 
     CGFloat bottomPad = (self.tabBarController && [ThemeManager shared].betaDesignEnabled) ? 68.0 : 0.0;
-    self.topViewController.view.frame = CGRectMake(0, barH, w, self.view.bounds.size.height - barH - bottomPad);
+    CGRect contentFrame = CGRectMake(0, barH, w, self.view.bounds.size.height - barH - bottomPad);
+    self.topViewController.view.frame = contentFrame;
+    if ([self.topViewController respondsToSelector:@selector(setAutomaticallyAdjustsScrollViewInsets:)]) {
+        self.topViewController.automaticallyAdjustsScrollViewInsets = NO;
+    }
+    if ([self.topViewController isKindOfClass:[UITableViewController class]]) {
+        UITableView *tv = ((UITableViewController *)self.topViewController).tableView;
+        if (tv.contentOffset.y < -6.0 && tv.contentInset.top == 6.0) {
+            tv.contentOffset = CGPointMake(0, -6.0);
+        }
+    }
 }
 
 - (UIStatusBarStyle)preferredStatusBarStyle {
@@ -217,15 +237,8 @@
     [self refreshMD3TabBar];
 }
 
-- (void)tabTap:(UIButton *)sender {
-    self.selectedIndex = sender.tag;
-    [self refreshMD3TabBar];
-}
-
-- (void)setSelectedIndex:(NSUInteger)selectedIndex {
-    [super setSelectedIndex:selectedIndex];
-    [self refreshMD3TabBar];
-}
+- (void)tabTap:(UIButton *)sender { self.selectedIndex = sender.tag; [self refreshMD3TabBar]; }
+- (void)setSelectedIndex:(NSUInteger)selectedIndex { [super setSelectedIndex:selectedIndex]; [self refreshMD3TabBar]; }
 
 - (void)refreshMD3TabBar {
     ThemeManager *tm = [ThemeManager shared];
@@ -335,7 +348,14 @@
         MICTabBarController *tab = (MICTabBarController *)self.window.rootViewController;
         [tab refreshMD3TabBar];
         for (UIViewController *vc in tab.viewControllers) {
-            if ([vc isKindOfClass:[MICNavController class]]) [(MICNavController *)vc refreshMD3Bar];
+            if ([vc isKindOfClass:[MICNavController class]]) {
+                MICNavController *nav = (MICNavController *)vc;
+                [nav refreshMD3Bar];
+                if ([nav.topViewController isKindOfClass:[UITableViewController class]]) {
+                    UITableView *tv = ((UITableViewController *)nav.topViewController).tableView;
+                    tv.contentInset = [ThemeManager shared].betaDesignEnabled ? UIEdgeInsetsMake(6, 0, 16, 0) : UIEdgeInsetsZero;
+                }
+            }
             if ([vc respondsToSelector:@selector(setNeedsStatusBarAppearanceUpdate)]) [vc setNeedsStatusBarAppearanceUpdate];
         }
     }

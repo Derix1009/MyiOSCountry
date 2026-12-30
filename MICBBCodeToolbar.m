@@ -1,5 +1,6 @@
 #import "MICBBCodeToolbar.h"
 #import "MICSmileys.h"
+#import "ThemeManager.h"
 
 @interface MICBBCodeToolbar ()
 @property (weak, nonatomic) UITextView *targetTextView;
@@ -10,7 +11,7 @@
 @implementation MICBBCodeToolbar
 
 + (instancetype)toolbarForTextView:(UITextView *)textView parentView:(UIView *)parentView {
-    MICBBCodeToolbar *tb = [[MICBBCodeToolbar alloc] initWithFrame:CGRectMake(0, 0, 320, 40)];
+    MICBBCodeToolbar *tb = [[MICBBCodeToolbar alloc] initWithFrame:CGRectMake(0, 0, 320, 44)];
     tb.targetTextView = textView;
     tb.hostView = parentView;
     [tb setupUI];
@@ -18,26 +19,36 @@
 }
 
 - (void)setupUI {
-    self.backgroundColor = [UIColor colorWithWhite:0.92 alpha:1.0];
+    ThemeManager *tm = [ThemeManager shared];
+    self.backgroundColor = [tm cellBackgroundColor];
+    UIView *line = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 0.5)];
+    line.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    line.backgroundColor = [tm outlineColor];
+    [self addSubview:line];
+
     UIScrollView *sv = [[UIScrollView alloc] initWithFrame:self.bounds];
     sv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     sv.showsHorizontalScrollIndicator = NO;
     [self addSubview:sv];
 
     NSArray *items = @[@"B", @"I", @"U", @"S", @"Цитата", @"URL", @"☺", @"Готово"];
-    CGFloat x = 6;
+    CGFloat x = 8;
     for (NSInteger i = 0; i < (NSInteger)items.count; i++) {
         NSString *t = items[i];
-        CGFloat w = (t.length > 2) ? 62 : 34;
-        UIButton *btn = [UIButton buttonWithType:UIButtonTypeRoundedRect];
-        btn.frame = CGRectMake(x, 5, w, 30);
+        CGFloat w = (t.length > 2) ? 64 : 36;
+        UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
+        btn.frame = CGRectMake(x, 6, w, 32);
+        btn.layer.cornerRadius = 8.0;
+        btn.backgroundColor = [tm primaryContainerColor];
+        [btn setTitleColor:[tm onPrimaryContainerColor] forState:UIControlStateNormal];
+        btn.titleLabel.font = [UIFont boldSystemFontOfSize:13];
         [btn setTitle:t forState:UIControlStateNormal];
         btn.tag = i;
         [btn addTarget:self action:@selector(btnTap:) forControlEvents:UIControlEventTouchUpInside];
         [sv addSubview:btn];
         x += w + 6;
     }
-    sv.contentSize = CGSizeMake(x, 40);
+    sv.contentSize = CGSizeMake(x + 4, 44);
 }
 
 - (void)insertText:(NSString *)str {
@@ -74,11 +85,12 @@
     }
     UIView *host = self.hostView;
     if (!host) return;
-    CGFloat pw = MIN(300, host.bounds.size.width - 20);
-    UIView *panel = [[UIView alloc] initWithFrame:CGRectMake((host.bounds.size.width - pw) / 2.0, 54, pw, 120)];
-    panel.backgroundColor = [UIColor colorWithWhite:0.96 alpha:0.98];
-    panel.layer.cornerRadius = 12;
-    panel.layer.borderColor = [UIColor lightGrayColor].CGColor;
+    ThemeManager *tm = [ThemeManager shared];
+    CGFloat pw = MIN(304, host.bounds.size.width - 16);
+    UIView *panel = [[UIView alloc] initWithFrame:CGRectMake((host.bounds.size.width - pw) / 2.0, 24, pw, 120)];
+    panel.backgroundColor = [tm cellBackgroundColor];
+    panel.layer.cornerRadius = 16;
+    panel.layer.borderColor = [tm outlineColor].CGColor;
     panel.layer.borderWidth = 1.0;
 
     NSArray *codes = [MICSmileys smileyCodes];

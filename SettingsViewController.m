@@ -33,6 +33,7 @@
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.backgroundColor = [tm cellBackgroundColor];
     cell.textLabel.textColor = [tm textColor];
+    cell.textLabel.adjustsFontSizeToFitWidth = YES;
     cell.detailTextLabel.textColor = [tm secondaryTextColor];
     if (indexPath.section == 0) {
         cell.textLabel.text = (indexPath.row == 0) ? @"Современный (iOS 7+)" : @"Скевоморфизм (iOS 6)";
@@ -43,12 +44,12 @@
         BOOL sel = (indexPath.row == 0) ? (tm.colorTheme == MICColorThemeLight) : (tm.colorTheme == MICColorThemeDark);
         cell.accessoryType = sel ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     } else if (indexPath.section == 2) {
-        cell.textLabel.text = @"Редактировать профиль и пароль";
+        cell.textLabel.text = @"Профиль и пароль";
         cell.detailTextLabel.text = @"Имя, город, подпись, смена пароля";
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     } else {
         cell.textLabel.text = @"BETA дизайн (Material Design 3)";
-        cell.detailTextLabel.text = @"Палитра и карточки в стиле MD3";
+        cell.detailTextLabel.text = @"Палитра, карточки, FAB и чипы MD3";
         cell.accessoryType = tm.betaDesignEnabled ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     }
     return cell;
