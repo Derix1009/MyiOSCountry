@@ -6,6 +6,7 @@
 
 @interface SocialViewController () <UIAlertViewDelegate, UIActionSheetDelegate>
 @property (strong, nonatomic) UISegmentedControl *seg;
+@property (assign, nonatomic) NSInteger md3TabIndex;
 @property (strong, nonatomic) NSArray *items;
 @property (strong, nonatomic) MICFriend *selectedFriend;
 @end
@@ -14,9 +15,10 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.title = @"Друзья";
     self.seg = [[UISegmentedControl alloc] initWithItems:@[@"Уведомл.", @"Друзья", @"Заявки"]];
     self.seg.selectedSegmentIndex = 0;
-    [self.seg addTarget:self action:@selector(loadData) forControlEvents:UIControlEventValueChanged];
+    [self.seg addTarget:self action:@selector(segChanged) forControlEvents:UIControlEventValueChanged];
     self.navigationItem.titleView = self.seg;
 
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -28,9 +30,28 @@
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 
+- (void)segChanged {
+    self.md3TabIndex = self.seg.selectedSegmentIndex;
+    [self loadData];
+}
+
+- (void)chipTap:(UIButton *)sender {
+    self.md3TabIndex = sender.tag;
+    self.seg.selectedSegmentIndex = sender.tag;
+    [self applyTheme];
+    [self loadData];
+}
+
 - (void)applyTheme {
     ThemeManager *tm = [ThemeManager shared];
     [tm styleSegmentedControl:self.seg];
+    if (tm.betaDesignEnabled) {
+        self.tableView.tableHeaderView = [tm makeMD3ChipsHeader:@[@"Уведомл.", @"Друзья", @"Заявки"] selectedIndex:self.md3TabIndex width:self.view.bounds.size.width target:self action:@selector(chipTap:)];
+        self.navigationItem.titleView = nil;
+    } else {
+        self.tableView.tableHeaderView = nil;
+        self.navigationItem.titleView = self.seg;
+    }
     [tm applyToTableView:self.tableView];
 }
 
@@ -42,7 +63,7 @@
 
 - (void)loadData {
     if (![[ApiService sharedService] isLoggedIn]) { self.items = @[]; [self.tableView reloadData]; return; }
-    NSInteger idx = self.seg.selectedSegmentIndex;
+    NSInteger idx = [ThemeManager shared].betaDesignEnabled ? self.md3TabIndex : self.seg.selectedSegmentIndex;
     if (idx == 0) {
         [[ApiService sharedService] getNotificationsWithCompletion:^(NSArray *notifications, NSString *err) { if (notifications) { self.items = notifications; [self.tableView reloadData]; } }];
     } else if (idx == 1) {
@@ -70,25 +91,25 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.items.count; }
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 68.0 : 54.0; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 82.0 : 54.0; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    [tm prepareMD3CardInCell:cell];
-    cell.textLabel.textColor = [tm textColor];
-    cell.detailTextLabel.textColor = [tm secondaryTextColor];
-
     id obj = self.items[indexPath.row];
     if ([obj isKindOfClass:[MICNotification class]]) {
         MICNotification *n = obj;
-        cell.textLabel.text = n.isRead ? n.title : [NSString stringWithFormat:@"• %@", n.title ?: @"Уведомление"];
-        cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ • %@", n.fromUser ?: @"", [ApiService formatDate:n.eventTime]];
+        NSString *t = n.isRead ? n.title : [NSString stringWithFormat:@"• %@", n.title ?: @"Уведомление"];
+        [tm configureMD3Cell:cell title:t subtitle:[NSString stringWithFormat:@"%@ • %@", n.fromUser ?: @"", [ApiService formatDate:n.eventTime]] badge:(n.isRead ? nil : @"Новое")];
     } else {
         MICFriend *f = obj;
         NSString *name = f.realName.length > 0 ? [NSString stringWithFormat:@"%@ (@%@)", f.realName, f.username] : f.username;
-        cell.textLabel.text = f.isOnline ? [NSString stringWithFormat:@"● %@", name] : name;
-        cell.detailTextLabel.text = (self.seg.selectedSegmentIndex == 2) ? @"Нажмите, чтобы принять или отклонить" : (f.isOnline ? @"В сети" : @"Не в сети");
+        NSString *sub = (self.md3TabIndex == 2) ? @"Нажмите, чтобы принять или отклонить" : (f.isOnline ? @"В сети" : @"Не в сети");
+        [tm configureMD3Cell:cell title:name subtitle:sub badge:(f.isOnline ? @"Онлайн" : nil)];
+    }
+    if (!tm.betaDesignEnabled) {
+        cell.textLabel.textColor = [tm textColor];
+        cell.detailTextLabel.textColor = [tm secondaryTextColor];
     }
     return cell;
 }
@@ -103,10 +124,11 @@
         if (n.url.length > 0) [[UIApplication sharedApplication] openURL:[NSURL URLWithString:n.url]];
     } else if ([obj isKindOfClass:[MICFriend class]]) {
         self.selectedFriend = obj;
-        UIActionSheet *as = (self.seg.selectedSegmentIndex == 2)
+        NSInteger idx = [ThemeManager shared].betaDesignEnabled ? self.md3TabIndex : self.seg.selectedSegmentIndex;
+        UIActionSheet *as = (idx == 2)
             ? [[UIActionSheet alloc] initWithTitle:self.selectedFriend.username delegate:self cancelButtonTitle:@"Отмена" destructiveButtonTitle:@"Отклонить" otherButtonTitles:@"Принять в друзья", nil]
             : [[UIActionSheet alloc] initWithTitle:self.selectedFriend.username delegate:self cancelButtonTitle:@"Отмена" destructiveButtonTitle:@"Удалить из друзей" otherButtonTitles:@"Написать сообщение", nil];
-        as.tag = (self.seg.selectedSegmentIndex == 2) ? 2 : 1;
+        as.tag = (idx == 2) ? 2 : 1;
         [as showInView:self.view];
     }
 }

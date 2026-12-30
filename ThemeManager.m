@@ -1,4 +1,5 @@
 #import "ThemeManager.h"
+#import "MICIcons.h"
 
 NSString *const MICThemeDidChangeNotification = @"MICThemeDidChangeNotification";
 static NSString *const kPrefStyle = @"mic_design_style";
@@ -206,20 +207,14 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
 
 - (void)styleSegmentedControl:(UISegmentedControl *)seg {
     BOOL darkOrSkeuo = (self.colorTheme == MICColorThemeDark || self.designStyle == MICDesignStyleSkeuomorphic);
-    if (self.betaDesignEnabled) {
-        seg.tintColor = [self accentColor];
-        [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: [self textColor], NSFontAttributeName: [UIFont systemFontOfSize:13]} forState:UIControlStateNormal];
-        [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: [self onPrimaryContainerColor], NSFontAttributeName: [UIFont boldSystemFontOfSize:13]} forState:UIControlStateSelected];
-    } else {
-        seg.tintColor = darkOrSkeuo ? [UIColor whiteColor] : [self accentColor];
-        UIColor *norm = darkOrSkeuo ? [UIColor whiteColor] : [self accentColor];
-        UIColor *sel = darkOrSkeuo ? [UIColor blackColor] : [UIColor whiteColor];
-        [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: norm, NSFontAttributeName: [UIFont systemFontOfSize:13]} forState:UIControlStateNormal];
-        [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: sel, NSFontAttributeName: [UIFont boldSystemFontOfSize:13]} forState:UIControlStateSelected];
-    }
+    seg.tintColor = darkOrSkeuo ? [UIColor whiteColor] : [self accentColor];
+    UIColor *norm = darkOrSkeuo ? [UIColor whiteColor] : [self accentColor];
+    UIColor *sel = darkOrSkeuo ? [UIColor blackColor] : [UIColor whiteColor];
+    [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: norm, NSFontAttributeName: [UIFont systemFontOfSize:13]} forState:UIControlStateNormal];
+    [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: sel, NSFontAttributeName: [UIFont boldSystemFontOfSize:13]} forState:UIControlStateSelected];
 }
 
-- (UIButton *)makeFABWithTitle:(NSString *)title target:(id)target action:(SEL)action {
+- (UIButton *)makeFABWithImage:(UIImage *)image target:(id)target action:(SEL)action {
     UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
     btn.frame = CGRectMake(0, 0, 56, 56);
     btn.layer.cornerRadius = 16.0;
@@ -228,11 +223,14 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     btn.layer.shadowOffset = CGSizeMake(0, 4);
     btn.layer.shadowRadius = 6.0;
     btn.backgroundColor = [self primaryContainerColor];
-    [btn setTitleColor:[self onPrimaryContainerColor] forState:UIControlStateNormal];
-    btn.titleLabel.font = [UIFont boldSystemFontOfSize:24];
-    [btn setTitle:title forState:UIControlStateNormal];
+    [btn setImage:[MICIcons tintImage:image withColor:[self onPrimaryContainerColor]] forState:UIControlStateNormal];
     [btn addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
     return btn;
+}
+
+- (UIButton *)makeFABWithTitle:(NSString *)title target:(id)target action:(SEL)action {
+    UIImage *img = [title isEqualToString:@"+"] ? [MICIcons addIcon] : [MICIcons editIcon];
+    return [self makeFABWithImage:img target:target action:action];
 }
 
 - (void)layoutFAB:(UIButton *)fab inTableView:(UITableView *)tv {
@@ -240,7 +238,9 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     fab.hidden = !self.betaDesignEnabled;
     if (!self.betaDesignEnabled) return;
     fab.backgroundColor = [self primaryContainerColor];
-    [fab setTitleColor:[self onPrimaryContainerColor] forState:UIControlStateNormal];
+    if (fab.currentImage) {
+        [fab setImage:[MICIcons tintImage:fab.currentImage withColor:[self onPrimaryContainerColor]] forState:UIControlStateNormal];
+    }
     CGFloat bottomInset = tv.contentInset.bottom;
     CGFloat x = tv.bounds.size.width - 72.0;
     CGFloat y = tv.contentOffset.y + tv.bounds.size.height - bottomInset - 72.0;
@@ -301,14 +301,14 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
 
         bLbl = [[UILabel alloc] initWithFrame:CGRectZero];
         bLbl.tag = 9004; bLbl.font = [UIFont boldSystemFontOfSize:11]; bLbl.textAlignment = NSTextAlignmentCenter;
-        bLbl.layer.cornerRadius = 10.0; bLbl.clipsToBounds = YES;
+        bLbl.layer.cornerRadius = 11.0; bLbl.clipsToBounds = YES;
         bLbl.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
         [card addSubview:bLbl];
     }
     CGFloat cw = card.bounds.size.width;
-    CGFloat badgeW = badge.length > 0 ? 58.0 : 0.0;
-    tLbl.frame = CGRectMake(14, 10, cw - 28 - badgeW, 34);
-    sLbl.frame = CGRectMake(14, 46, cw - 28, 16);
+    CGFloat badgeW = badge.length > 0 ? 64.0 : 0.0;
+    tLbl.frame = CGRectMake(14, 10, cw - 28 - (badgeW > 0 ? badgeW + 8 : 0), 36);
+    sLbl.frame = CGRectMake(14, 48, cw - 28, 16);
     bLbl.frame = CGRectMake(cw - 14 - badgeW, 14, badgeW, 22);
 
     tLbl.text = title;
@@ -319,6 +319,31 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     bLbl.text = badge;
     bLbl.backgroundColor = [self primaryContainerColor];
     bLbl.textColor = [self onPrimaryContainerColor];
+}
+
+- (UIView *)makeMD3ChipsHeader:(NSArray *)titles selectedIndex:(NSInteger)selIdx width:(CGFloat)w target:(id)target action:(SEL)action {
+    UIView *hdr = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 50)];
+    hdr.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    hdr.backgroundColor = [UIColor clearColor];
+    CGFloat x = 12.0;
+    CGFloat chipW = (w - 24.0 - (titles.count - 1) * 8.0) / MAX(1, (NSInteger)titles.count);
+    for (NSInteger i = 0; i < (NSInteger)titles.count; i++) {
+        BOOL sel = (i == selIdx);
+        UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
+        b.frame = CGRectMake(x, 9, chipW, 32);
+        b.tag = i;
+        b.layer.cornerRadius = 16.0;
+        b.layer.borderWidth = sel ? 0.0 : 1.0;
+        b.layer.borderColor = [self outlineColor].CGColor;
+        b.backgroundColor = sel ? [self primaryContainerColor] : [self cellBackgroundColor];
+        [b setTitleColor:(sel ? [self onPrimaryContainerColor] : [self textColor]) forState:UIControlStateNormal];
+        b.titleLabel.font = sel ? [UIFont boldSystemFontOfSize:13] : [UIFont systemFontOfSize:13];
+        [b setTitle:titles[i] forState:UIControlStateNormal];
+        [b addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+        [hdr addSubview:b];
+        x += chipW + 8.0;
+    }
+    return hdr;
 }
 
 @end

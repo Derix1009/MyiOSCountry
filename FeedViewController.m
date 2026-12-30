@@ -15,7 +15,7 @@
     self.title = self.post.title ?: @"Пост";
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     UIBarButtonItem *cmtBtn = [[UIBarButtonItem alloc] initWithTitle:@"Ответить" style:UIBarButtonItemStylePlain target:self action:@selector(commentTap)];
-    UIBarButtonItem *shareBtn = [[UIBarButtonItem alloc] initWithTitle:@"Подел." style:UIBarButtonItemStylePlain target:self action:@selector(shareTap:)];
+    UIBarButtonItem *shareBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(shareTap:)];
     self.navigationItem.rightBarButtonItems = @[cmtBtn, shareBtn];
     [[ThemeManager shared] applyToTableView:self.tableView];
     [self loadData];
@@ -93,7 +93,7 @@
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     BOOL joined = (self.group.myRole.length > 0 && ![self.group.myRole isEqualToString:@"none"]);
     UIBarButtonItem *joinBtn = [[UIBarButtonItem alloc] initWithTitle:joined ? @"Выйти" : @"Вступить" style:UIBarButtonItemStylePlain target:self action:@selector(toggleJoin)];
-    UIBarButtonItem *addBtn = [[UIBarButtonItem alloc] initWithTitle:@"+" style:UIBarButtonItemStylePlain target:self action:@selector(addPostTap)];
+    UIBarButtonItem *addBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(addPostTap)];
     self.navigationItem.rightBarButtonItems = @[addBtn, joinBtn];
     [[ThemeManager shared] applyToTableView:self.tableView];
     [self loadPosts];
@@ -145,6 +145,7 @@
 
 @interface FeedViewController () <UIAlertViewDelegate>
 @property (strong, nonatomic) UISegmentedControl *seg;
+@property (assign, nonatomic) NSInteger md3TabIndex;
 @property (strong, nonatomic) NSArray *items;
 @property (strong, nonatomic) UIButton *fab;
 @end
@@ -156,7 +157,7 @@
     self.title = @"Лента";
     self.seg = [[UISegmentedControl alloc] initWithItems:@[@"Лента", @"Блоги", @"Группы"]];
     self.seg.selectedSegmentIndex = 0;
-    [self.seg addTarget:self action:@selector(loadData) forControlEvents:UIControlEventValueChanged];
+    [self.seg addTarget:self action:@selector(segChanged) forControlEvents:UIControlEventValueChanged];
     self.navigationItem.titleView = self.seg;
 
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -166,7 +167,7 @@
         self.refreshControl = rc;
     }
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadData)];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"+" style:UIBarButtonItemStylePlain target:self action:@selector(newBlogTap)];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(newBlogTap)];
 
     self.fab = [[ThemeManager shared] makeFABWithTitle:@"+" target:self action:@selector(newBlogTap)];
     [self.tableView addSubview:self.fab];
@@ -178,16 +179,23 @@
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 
+- (void)segChanged {
+    self.md3TabIndex = self.seg.selectedSegmentIndex;
+    [self loadData];
+}
+
+- (void)chipTap:(UIButton *)sender {
+    self.md3TabIndex = sender.tag;
+    self.seg.selectedSegmentIndex = sender.tag;
+    [self applyTheme];
+    [self loadData];
+}
+
 - (void)applyTheme {
     ThemeManager *tm = [ThemeManager shared];
     [tm styleSegmentedControl:self.seg];
     if (tm.betaDesignEnabled) {
-        UIView *hdr = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 46)];
-        hdr.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-        self.seg.frame = CGRectMake(12, 7, self.view.bounds.size.width - 24, 32);
-        self.seg.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-        [hdr addSubview:self.seg];
-        self.tableView.tableHeaderView = hdr;
+        self.tableView.tableHeaderView = [tm makeMD3ChipsHeader:@[@"Лента", @"Блоги", @"Группы"] selectedIndex:self.md3TabIndex width:self.view.bounds.size.width target:self action:@selector(chipTap:)];
         self.navigationItem.titleView = nil;
     } else {
         self.tableView.tableHeaderView = nil;
@@ -207,7 +215,7 @@
 }
 
 - (void)loadData {
-    NSInteger idx = self.seg.selectedSegmentIndex;
+    NSInteger idx = [ThemeManager shared].betaDesignEnabled ? self.md3TabIndex : self.seg.selectedSegmentIndex;
     if (idx == 2) {
         [[ApiService sharedService] getGroupsWithCompletion:^(NSArray *groups, NSString *err) {
             if ([self respondsToSelector:@selector(refreshControl)] && self.refreshControl) [self.refreshControl endRefreshing];

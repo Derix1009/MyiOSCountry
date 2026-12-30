@@ -34,9 +34,11 @@ typedef NS_ENUM(NSInteger, MICColorTheme) {
 - (void)applyToTableView:(UITableView *)tableView;
 - (void)applyToNavigationController:(UINavigationController *)nav;
 - (void)styleSegmentedControl:(UISegmentedControl *)seg;
+- (UIButton *)makeFABWithImage:(UIImage *)image target:(id)target action:(SEL)action;
 - (UIButton *)makeFABWithTitle:(NSString *)title target:(id)target action:(SEL)action;
 - (void)layoutFAB:(UIButton *)fab inTableView:(UITableView *)tv;
 - (UIView *)prepareMD3CardInCell:(UITableViewCell *)cell;
 - (void)configureMD3Cell:(UITableViewCell *)cell title:(NSString *)title subtitle:(NSString *)subtitle badge:(NSString *)badge;
+- (UIView *)makeMD3ChipsHeader:(NSArray *)titles selectedIndex:(NSInteger)selIdx width:(CGFloat)w target:(id)target action:(SEL)action;
 
 @end
