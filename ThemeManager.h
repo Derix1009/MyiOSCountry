@@ -23,6 +23,9 @@ typedef NS_ENUM(NSInteger, MICColorTheme) {
 
 - (UIColor *)backgroundColor;
 - (UIColor *)cellBackgroundColor;
+- (UIColor *)outlineColor;
+- (UIColor *)primaryContainerColor;
+- (UIColor *)onPrimaryContainerColor;
 - (UIColor *)textColor;
 - (UIColor *)secondaryTextColor;
 - (UIColor *)accentColor;
@@ -30,5 +33,9 @@ typedef NS_ENUM(NSInteger, MICColorTheme) {
 - (void)applyToWindow:(UIWindow *)window;
 - (void)applyToTableView:(UITableView *)tableView;
 - (void)applyToNavigationController:(UINavigationController *)nav;
+- (void)styleSegmentedControl:(UISegmentedControl *)seg;
+- (UIButton *)makeFABWithTitle:(NSString *)title target:(id)target action:(SEL)action;
+- (void)layoutFAB:(UIButton *)fab inTableView:(UITableView *)tv;
+- (UIView *)prepareMD3CardInCell:(UITableViewCell *)cell;
 
 @end

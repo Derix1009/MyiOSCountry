@@ -27,7 +27,12 @@
 }
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
-- (void)applyTheme { [[ThemeManager shared] applyToTableView:self.tableView]; }
+
+- (void)applyTheme {
+    ThemeManager *tm = [ThemeManager shared];
+    [tm styleSegmentedControl:self.seg];
+    [tm applyToTableView:self.tableView];
+}
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
@@ -36,22 +41,14 @@
 }
 
 - (void)loadData {
-    if (![[ApiService sharedService] isLoggedIn]) {
-        self.items = @[]; [self.tableView reloadData]; return;
-    }
+    if (![[ApiService sharedService] isLoggedIn]) { self.items = @[]; [self.tableView reloadData]; return; }
     NSInteger idx = self.seg.selectedSegmentIndex;
     if (idx == 0) {
-        [[ApiService sharedService] getNotificationsWithCompletion:^(NSArray *notifications, NSString *err) {
-            if (notifications) { self.items = notifications; [self.tableView reloadData]; }
-        }];
+        [[ApiService sharedService] getNotificationsWithCompletion:^(NSArray *notifications, NSString *err) { if (notifications) { self.items = notifications; [self.tableView reloadData]; } }];
     } else if (idx == 1) {
-        [[ApiService sharedService] getFriendsWithCompletion:^(NSArray *friends, NSString *err) {
-            if (friends) { self.items = friends; [self.tableView reloadData]; }
-        }];
+        [[ApiService sharedService] getFriendsWithCompletion:^(NSArray *friends, NSString *err) { if (friends) { self.items = friends; [self.tableView reloadData]; } }];
     } else {
-        [[ApiService sharedService] getIncomingRequestsWithCompletion:^(NSArray *requests, NSString *err) {
-            if (requests) { self.items = requests; [self.tableView reloadData]; }
-        }];
+        [[ApiService sharedService] getIncomingRequestsWithCompletion:^(NSArray *requests, NSString *err) { if (requests) { self.items = requests; [self.tableView reloadData]; } }];
     }
 }
 
@@ -73,11 +70,12 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.items.count; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 68.0 : 54.0; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    cell.backgroundColor = [tm cellBackgroundColor];
+    [tm prepareMD3CardInCell:cell];
     cell.textLabel.textColor = [tm textColor];
     cell.detailTextLabel.textColor = [tm secondaryTextColor];
 
@@ -100,39 +98,27 @@
     id obj = self.items[indexPath.row];
     if ([obj isKindOfClass:[MICNotification class]]) {
         MICNotification *n = obj;
-        n.isRead = YES;
-        [self.tableView reloadData];
+        n.isRead = YES; [self.tableView reloadData];
         [[ApiService sharedService] markNotificationReadSource:n.source ?: @"forum" refId:n.refId ?: n.uniqueId completion:nil];
         if (n.url.length > 0) [[UIApplication sharedApplication] openURL:[NSURL URLWithString:n.url]];
     } else if ([obj isKindOfClass:[MICFriend class]]) {
         self.selectedFriend = obj;
-        if (self.seg.selectedSegmentIndex == 2) {
-            UIActionSheet *as = [[UIActionSheet alloc] initWithTitle:self.selectedFriend.username delegate:self cancelButtonTitle:@"Отмена" destructiveButtonTitle:@"Отклонить" otherButtonTitles:@"Принять в друзья", nil];
-            as.tag = 2;
-            [as showInView:self.view];
-        } else {
-            UIActionSheet *as = [[UIActionSheet alloc] initWithTitle:self.selectedFriend.username delegate:self cancelButtonTitle:@"Отмена" destructiveButtonTitle:@"Удалить из друзей" otherButtonTitles:@"Написать сообщение", nil];
-            as.tag = 1;
-            [as showInView:self.view];
-        }
+        UIActionSheet *as = (self.seg.selectedSegmentIndex == 2)
+            ? [[UIActionSheet alloc] initWithTitle:self.selectedFriend.username delegate:self cancelButtonTitle:@"Отмена" destructiveButtonTitle:@"Отклонить" otherButtonTitles:@"Принять в друзья", nil]
+            : [[UIActionSheet alloc] initWithTitle:self.selectedFriend.username delegate:self cancelButtonTitle:@"Отмена" destructiveButtonTitle:@"Удалить из друзей" otherButtonTitles:@"Написать сообщение", nil];
+        as.tag = (self.seg.selectedSegmentIndex == 2) ? 2 : 1;
+        [as showInView:self.view];
     }
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
     if (!self.selectedFriend) return;
     if (actionSheet.tag == 2) {
-        if (buttonIndex == 0) {
-            [[ApiService sharedService] friendAction:@"friends_remove" username:self.selectedFriend.username completion:^(BOOL ok, NSString *err) { [self loadData]; }];
-        } else if (buttonIndex == 1) {
-            [[ApiService sharedService] friendAction:@"friends_confirm" username:self.selectedFriend.username completion:^(BOOL ok, NSString *err) { [self loadData]; }];
-        }
+        if (buttonIndex == 0) [[ApiService sharedService] friendAction:@"friends_remove" username:self.selectedFriend.username completion:^(BOOL ok, NSString *err) { [self loadData]; }];
+        else if (buttonIndex == 1) [[ApiService sharedService] friendAction:@"friends_confirm" username:self.selectedFriend.username completion:^(BOOL ok, NSString *err) { [self loadData]; }];
     } else {
-        if (buttonIndex == 0) {
-            [[ApiService sharedService] friendAction:@"friends_remove" username:self.selectedFriend.username completion:^(BOOL ok, NSString *err) { [self loadData]; }];
-        } else if (buttonIndex == 1) {
-            ChatViewController *vc = [[ChatViewController alloc] initWithUser:self.selectedFriend.username];
-            [self.navigationController pushViewController:vc animated:YES];
-        }
+        if (buttonIndex == 0) [[ApiService sharedService] friendAction:@"friends_remove" username:self.selectedFriend.username completion:^(BOOL ok, NSString *err) { [self loadData]; }];
+        else if (buttonIndex == 1) { ChatViewController *vc = [[ChatViewController alloc] initWithUser:self.selectedFriend.username]; [self.navigationController pushViewController:vc animated:YES]; }
     }
 }
 

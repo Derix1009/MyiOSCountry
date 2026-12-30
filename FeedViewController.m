@@ -2,6 +2,7 @@
 #import "ApiService.h"
 #import "Models.h"
 #import "ThemeManager.h"
+#import "MICSmileys.h"
 
 @interface MICBlogDetailVC : UITableViewController <UIAlertViewDelegate>
 @property (strong, nonatomic) MICFeedPost *post;
@@ -31,18 +32,12 @@
 }
 - (void)shareTap:(id)sender {
     NSString *urlStr = self.post.url.length > 0 ? self.post.url : @"http://myintcountry.ru";
-    NSArray *items = @[self.post.title ?: @"Пост MIC", [NSURL URLWithString:urlStr]];
-    UIActivityViewController *avc = [[UIActivityViewController alloc] initWithActivityItems:items applicationActivities:nil];
-    if ([avc respondsToSelector:@selector(popoverPresentationController)] && avc.popoverPresentationController) {
-        avc.popoverPresentationController.barButtonItem = sender;
-    }
+    UIActivityViewController *avc = [[UIActivityViewController alloc] initWithActivityItems:@[self.post.title ?: @"Пост MIC", [NSURL URLWithString:urlStr]] applicationActivities:nil];
+    if ([avc respondsToSelector:@selector(popoverPresentationController)] && avc.popoverPresentationController) avc.popoverPresentationController.barButtonItem = sender;
     [self presentViewController:avc animated:YES completion:nil];
 }
 - (void)commentTap {
-    if (![[ApiService sharedService] isLoggedIn]) {
-        [[[UIAlertView alloc] initWithTitle:@"Вход" message:@"Войдите во вкладке Профиль" delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
-        return;
-    }
+    if (![[ApiService sharedService] isLoggedIn]) { [[[UIAlertView alloc] initWithTitle:@"Вход" message:@"Войдите во вкладке Профиль" delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show]; return; }
     UIAlertView *av = [[UIAlertView alloc] initWithTitle:@"Комментарий" message:@"Введите текст:" delegate:self cancelButtonTitle:@"Отмена" otherButtonTitles:@"Отправить", nil];
     av.alertViewStyle = UIAlertViewStylePlainTextInput;
     [av show];
@@ -58,34 +53,29 @@
     }
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? (self.post.user ?: @"Пост") : @"Комментарии";
-}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 1 : self.comments.count;
-}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return section == 0 ? (self.post.user ?: @"Пост") : @"Комментарии"; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 1 : self.comments.count; }
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     NSString *txt = (indexPath.section == 0) ? (self.post.message ?: @"") : (((MICBlogComment *)self.comments[indexPath.row]).message ?: @"");
-    CGFloat w = MAX(200.0, tableView.bounds.size.width - 36.0);
-    CGSize sz = [txt sizeWithFont:[UIFont systemFontOfSize:14] constrainedToSize:CGSizeMake(w, 10000) lineBreakMode:NSLineBreakByWordWrapping];
-    return MAX(60.0, sz.height + 46.0);
+    CGFloat w = MAX(200.0, tableView.bounds.size.width - 48.0);
+    NSAttributedString *attr = [MICSmileys attributedStringForBBCode:txt font:[UIFont systemFontOfSize:14] textColor:[UIColor blackColor]];
+    CGRect r = [attr boundingRectWithSize:CGSizeMake(w, 10000) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading context:nil];
+    return MAX(64.0, ceil(r.size.height) + 52.0);
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    cell.backgroundColor = [tm cellBackgroundColor];
+    [tm prepareMD3CardInCell:cell];
     cell.textLabel.textColor = [tm secondaryTextColor];
-    cell.detailTextLabel.textColor = [tm textColor];
     cell.detailTextLabel.numberOfLines = 0;
-    cell.detailTextLabel.font = [UIFont systemFontOfSize:14];
     if (indexPath.section == 0) {
         cell.textLabel.text = [NSString stringWithFormat:@"%@ • %@", self.post.title ?: @"", [ApiService formatDate:self.post.createdAt]];
-        cell.detailTextLabel.text = self.post.message ?: @"";
+        cell.detailTextLabel.attributedText = [MICSmileys attributedStringForBBCode:self.post.message font:[UIFont systemFontOfSize:14] textColor:[tm textColor]];
     } else {
         MICBlogComment *c = self.comments[indexPath.row];
         cell.textLabel.text = [NSString stringWithFormat:@"%@ (%@)", c.user ?: @"", [ApiService formatDate:c.createdAt]];
-        cell.detailTextLabel.text = c.message ?: @"";
+        cell.detailTextLabel.attributedText = [MICSmileys attributedStringForBBCode:c.message font:[UIFont systemFontOfSize:14] textColor:[tm textColor]];
     }
     return cell;
 }
@@ -108,20 +98,12 @@
     [[ThemeManager shared] applyToTableView:self.tableView];
     [self loadPosts];
 }
-- (void)loadPosts {
-    [[ApiService sharedService] getGroupPosts:self.group.groupId completion:^(NSArray *posts, NSString *err) {
-        if (posts) { self.posts = posts; [self.tableView reloadData]; }
-    }];
-}
+- (void)loadPosts { [[ApiService sharedService] getGroupPosts:self.group.groupId completion:^(NSArray *posts, NSString *err) { if (posts) { self.posts = posts; [self.tableView reloadData]; } }]; }
 - (void)toggleJoin {
     BOOL joined = (self.group.myRole.length > 0 && ![self.group.myRole isEqualToString:@"none"]);
     [[ApiService sharedService] joinGroup:self.group.groupId join:!joined completion:^(BOOL ok, NSString *err) {
-        if (ok) {
-            self.group.myRole = joined ? @"" : @"member";
-            self.navigationItem.rightBarButtonItems[1].title = joined ? @"Вступить" : @"Выйти";
-        } else {
-            [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:err delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
-        }
+        if (ok) { self.group.myRole = joined ? @"" : @"member"; self.navigationItem.rightBarButtonItems[1].title = joined ? @"Вступить" : @"Выйти"; }
+        else [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:err delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
     }];
 }
 - (void)addPostTap {
@@ -142,22 +124,21 @@
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.posts.count; }
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     MICFeedPost *p = self.posts[indexPath.row];
-    CGFloat w = MAX(200.0, tableView.bounds.size.width - 36.0);
-    CGSize sz = [p.message ?: @"" sizeWithFont:[UIFont systemFontOfSize:14] constrainedToSize:CGSizeMake(w, 10000) lineBreakMode:NSLineBreakByWordWrapping];
-    return MAX(60.0, sz.height + 46.0);
+    CGFloat w = MAX(200.0, tableView.bounds.size.width - 48.0);
+    NSAttributedString *attr = [MICSmileys attributedStringForBBCode:p.message font:[UIFont systemFontOfSize:14] textColor:[UIColor blackColor]];
+    CGRect r = [attr boundingRectWithSize:CGSizeMake(w, 10000) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading context:nil];
+    return MAX(64.0, ceil(r.size.height) + 52.0);
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    cell.backgroundColor = [tm cellBackgroundColor];
+    [tm prepareMD3CardInCell:cell];
     cell.textLabel.textColor = [tm secondaryTextColor];
-    cell.detailTextLabel.textColor = [tm textColor];
     cell.detailTextLabel.numberOfLines = 0;
-    cell.detailTextLabel.font = [UIFont systemFontOfSize:14];
     MICFeedPost *p = self.posts[indexPath.row];
     cell.textLabel.text = [NSString stringWithFormat:@"%@ (%@)", p.user ?: @"", [ApiService formatDate:p.createdAt]];
-    cell.detailTextLabel.text = p.message ?: @"";
+    cell.detailTextLabel.attributedText = [MICSmileys attributedStringForBBCode:p.message font:[UIFont systemFontOfSize:14] textColor:[tm textColor]];
     return cell;
 }
 @end
@@ -165,6 +146,7 @@
 @interface FeedViewController () <UIAlertViewDelegate>
 @property (strong, nonatomic) UISegmentedControl *seg;
 @property (strong, nonatomic) NSArray *items;
+@property (strong, nonatomic) UIButton *fab;
 @end
 
 @implementation FeedViewController
@@ -184,13 +166,32 @@
     }
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadData)];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(newBlogTap)];
+
+    self.fab = [[ThemeManager shared] makeFABWithTitle:@"+" target:self action:@selector(newBlogTap)];
+    [self.tableView addSubview:self.fab];
+
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
     [self applyTheme];
     [self loadData];
 }
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
-- (void)applyTheme { [[ThemeManager shared] applyToTableView:self.tableView]; }
+
+- (void)applyTheme {
+    ThemeManager *tm = [ThemeManager shared];
+    [tm styleSegmentedControl:self.seg];
+    [tm applyToTableView:self.tableView];
+    [tm layoutFAB:self.fab inTableView:self.tableView];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [[ThemeManager shared] layoutFAB:self.fab inTableView:self.tableView];
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    [[ThemeManager shared] layoutFAB:self.fab inTableView:self.tableView];
+}
 
 - (void)loadData {
     NSInteger idx = self.seg.selectedSegmentIndex;
@@ -236,8 +237,7 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.items.count; }
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 66.0; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 78.0 : 66.0; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
@@ -248,7 +248,7 @@
         cell.textLabel.numberOfLines = 2;
         cell.textLabel.font = [UIFont systemFontOfSize:15];
     }
-    cell.backgroundColor = [tm cellBackgroundColor];
+    [tm prepareMD3CardInCell:cell];
     cell.textLabel.textColor = [tm textColor];
     cell.detailTextLabel.textColor = [tm secondaryTextColor];
 
