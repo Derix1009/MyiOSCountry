@@ -15,7 +15,7 @@
     self.title = self.post.title ?: @"Пост";
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     UIBarButtonItem *cmtBtn = [[UIBarButtonItem alloc] initWithTitle:@"Ответить" style:UIBarButtonItemStylePlain target:self action:@selector(commentTap)];
-    UIBarButtonItem *shareBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(shareTap:)];
+    UIBarButtonItem *shareBtn = [[UIBarButtonItem alloc] initWithTitle:@"Подел." style:UIBarButtonItemStylePlain target:self action:@selector(shareTap:)];
     self.navigationItem.rightBarButtonItems = @[cmtBtn, shareBtn];
     [[ThemeManager shared] applyToTableView:self.tableView];
     [self loadData];
@@ -93,7 +93,7 @@
     if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)]) self.edgesForExtendedLayout = UIRectEdgeNone;
     BOOL joined = (self.group.myRole.length > 0 && ![self.group.myRole isEqualToString:@"none"]);
     UIBarButtonItem *joinBtn = [[UIBarButtonItem alloc] initWithTitle:joined ? @"Выйти" : @"Вступить" style:UIBarButtonItemStylePlain target:self action:@selector(toggleJoin)];
-    UIBarButtonItem *addBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(addPostTap)];
+    UIBarButtonItem *addBtn = [[UIBarButtonItem alloc] initWithTitle:@"+" style:UIBarButtonItemStylePlain target:self action:@selector(addPostTap)];
     self.navigationItem.rightBarButtonItems = @[addBtn, joinBtn];
     [[ThemeManager shared] applyToTableView:self.tableView];
     [self loadPosts];
@@ -153,6 +153,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.title = @"Лента";
     self.seg = [[UISegmentedControl alloc] initWithItems:@[@"Лента", @"Блоги", @"Группы"]];
     self.seg.selectedSegmentIndex = 0;
     [self.seg addTarget:self action:@selector(loadData) forControlEvents:UIControlEventValueChanged];
@@ -165,7 +166,7 @@
         self.refreshControl = rc;
     }
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadData)];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(newBlogTap)];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"+" style:UIBarButtonItemStylePlain target:self action:@selector(newBlogTap)];
 
     self.fab = [[ThemeManager shared] makeFABWithTitle:@"+" target:self action:@selector(newBlogTap)];
     [self.tableView addSubview:self.fab];
@@ -180,6 +181,18 @@
 - (void)applyTheme {
     ThemeManager *tm = [ThemeManager shared];
     [tm styleSegmentedControl:self.seg];
+    if (tm.betaDesignEnabled) {
+        UIView *hdr = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 46)];
+        hdr.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        self.seg.frame = CGRectMake(12, 7, self.view.bounds.size.width - 24, 32);
+        self.seg.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        [hdr addSubview:self.seg];
+        self.tableView.tableHeaderView = hdr;
+        self.navigationItem.titleView = nil;
+    } else {
+        self.tableView.tableHeaderView = nil;
+        self.navigationItem.titleView = self.seg;
+    }
     [tm applyToTableView:self.tableView];
     [tm layoutFAB:self.fab inTableView:self.tableView];
 }
@@ -237,7 +250,7 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.items.count; }
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 78.0 : 66.0; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 82.0 : 66.0; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
@@ -248,20 +261,19 @@
         cell.textLabel.numberOfLines = 2;
         cell.textLabel.font = [UIFont systemFontOfSize:15];
     }
-    [tm prepareMD3CardInCell:cell];
-    cell.textLabel.textColor = [tm textColor];
-    cell.detailTextLabel.textColor = [tm secondaryTextColor];
-
     id obj = self.items[indexPath.row];
     if ([obj isKindOfClass:[MICGroup class]]) {
         MICGroup *g = obj;
-        cell.textLabel.text = g.name;
-        cell.detailTextLabel.text = [NSString stringWithFormat:@"Участников: %ld | %@", (long)g.members, g.groupDescription ?: @""];
+        [tm configureMD3Cell:cell title:g.name subtitle:[NSString stringWithFormat:@"Участников: %ld | %@", (long)g.members, g.groupDescription ?: @""] badge:@"Группа"];
     } else {
         MICFeedPost *p = obj;
-        cell.textLabel.text = p.title.length > 0 ? p.title : (p.message ?: @"Запись");
+        NSString *title = p.title.length > 0 ? p.title : (p.message ?: @"Запись");
         NSString *src = p.groupName.length > 0 ? p.groupName : ([p.source isEqualToString:@"blog"] ? @"Блог" : @"Группа");
-        cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ • %@ • %@", p.user ?: @"", src, [ApiService formatDate:p.createdAt]];
+        [tm configureMD3Cell:cell title:title subtitle:[NSString stringWithFormat:@"%@ • %@", p.user ?: @"", [ApiService formatDate:p.createdAt]] badge:src];
+    }
+    if (!tm.betaDesignEnabled) {
+        cell.textLabel.textColor = [tm textColor];
+        cell.detailTextLabel.textColor = [tm secondaryTextColor];
     }
     return cell;
 }

@@ -16,16 +16,17 @@
     [[ThemeManager shared] applyToTableView:self.tableView];
 }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.threads.count; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 82.0 : 54.0; }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     ThemeManager *tm = [ThemeManager shared];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    cell.backgroundColor = [tm cellBackgroundColor];
-    cell.textLabel.textColor = [tm textColor];
-    cell.detailTextLabel.textColor = [tm secondaryTextColor];
     MICThread *t = self.threads[indexPath.row];
-    cell.textLabel.text = t.subject ?: @"Тема";
-    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ • %@", t.starterName ?: @"", [ApiService formatDate:t.lastPostTime]];
+    [tm configureMD3Cell:cell title:(t.subject ?: @"Тема") subtitle:[NSString stringWithFormat:@"%@ • %@", t.starterName ?: @"", [ApiService formatDate:t.lastPostTime]] badge:@"Тема"];
+    if (!tm.betaDesignEnabled) {
+        cell.textLabel.textColor = [tm textColor];
+        cell.detailTextLabel.textColor = [tm secondaryTextColor];
+    }
     return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -50,8 +51,9 @@
         [rc addTarget:self action:@selector(loadBoards) forControlEvents:UIControlEventValueChanged];
         self.refreshControl = rc;
     }
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSearch target:self action:@selector(searchTap)];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(loadBoards)];
+    UIBarButtonItem *srch = [[UIBarButtonItem alloc] initWithTitle:@"Поиск" style:UIBarButtonItemStylePlain target:self action:@selector(searchTap)];
+    UIBarButtonItem *ref = [[UIBarButtonItem alloc] initWithTitle:@"Обн." style:UIBarButtonItemStylePlain target:self action:@selector(loadBoards)];
+    self.navigationItem.rightBarButtonItems = @[srch, ref];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyTheme) name:MICThemeDidChangeNotification object:nil];
     [self applyTheme];
     [self loadBoards];
@@ -84,10 +86,7 @@
 - (void)loadBoards {
     [[ApiService sharedService] getBoardsWithCompletion:^(NSArray *boards, NSString *errorMessage) {
         if ([self respondsToSelector:@selector(refreshControl)] && self.refreshControl) [self.refreshControl endRefreshing];
-        if (errorMessage) {
-            [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show];
-            return;
-        }
+        if (errorMessage) { [[[UIAlertView alloc] initWithTitle:@"Ошибка" message:errorMessage delegate:nil cancelButtonTitle:@"ОК" otherButtonTitles:nil] show]; return; }
         NSMutableArray *order = [NSMutableArray array];
         NSMutableDictionary *grouped = [NSMutableDictionary dictionary];
         for (MICBoard *b in boards) {
@@ -105,6 +104,7 @@
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.sections.count; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return self.sections[section][@"title"]; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return [self.sections[section][@"items"] count]; }
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return [ThemeManager shared].betaDesignEnabled ? 82.0 : 54.0; }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     static NSString *cellId = @"BoardCell";
@@ -114,12 +114,12 @@
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
     ThemeManager *tm = [ThemeManager shared];
-    cell.backgroundColor = [tm cellBackgroundColor];
-    cell.textLabel.textColor = [tm textColor];
-    cell.detailTextLabel.textColor = [tm secondaryTextColor];
     MICBoard *b = self.sections[indexPath.section][@"items"][indexPath.row];
-    cell.textLabel.text = b.name;
-    cell.detailTextLabel.text = [NSString stringWithFormat:@"Тем: %ld | Сообщ: %ld", (long)b.threads, (long)b.posts];
+    [tm configureMD3Cell:cell title:b.name subtitle:[NSString stringWithFormat:@"Тем: %ld | Сообщений: %ld", (long)b.threads, (long)b.posts] badge:[NSString stringWithFormat:@"%ld", (long)b.posts]];
+    if (!tm.betaDesignEnabled) {
+        cell.textLabel.textColor = [tm textColor];
+        cell.detailTextLabel.textColor = [tm secondaryTextColor];
+    }
     return cell;
 }
 

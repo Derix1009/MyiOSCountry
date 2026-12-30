@@ -37,5 +37,6 @@ typedef NS_ENUM(NSInteger, MICColorTheme) {
 - (UIButton *)makeFABWithTitle:(NSString *)title target:(id)target action:(SEL)action;
 - (void)layoutFAB:(UIButton *)fab inTableView:(UITableView *)tv;
 - (UIView *)prepareMD3CardInCell:(UITableViewCell *)cell;
+- (void)configureMD3Cell:(UITableViewCell *)cell title:(NSString *)title subtitle:(NSString *)subtitle badge:(NSString *)badge;
 
 @end

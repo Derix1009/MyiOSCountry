@@ -128,15 +128,6 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     return [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
 }
 
-+ (UIImage *)solidImageWithColor:(UIColor *)c {
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), YES, 0.0);
-    [c setFill];
-    UIRectFill(CGRectMake(0, 0, 1, 1));
-    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
-    return img;
-}
-
 + (UIImage *)gradientImageWithTop:(UIColor *)top bottom:(UIColor *)bottom height:(CGFloat)h {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, h), YES, 0.0);
     CGContextRef ctx = UIGraphicsGetCurrentContext();
@@ -156,13 +147,7 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     BOOL dark = (self.colorTheme == MICColorThemeDark);
     BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic) && !self.betaDesignEnabled;
 
-    if (self.betaDesignEnabled) {
-        UIColor *bgCol = dark ? [UIColor colorWithRed:0.13 green:0.12 blue:0.15 alpha:1.0] : [UIColor colorWithRed:0.953 green:0.929 blue:0.969 alpha:1.0];
-        [bar setBackgroundImage:[ThemeManager solidImageWithColor:bgCol] forBarMetrics:UIBarMetricsDefault];
-        if ([bar respondsToSelector:@selector(setShadowImage:)]) bar.shadowImage = [[UIImage alloc] init];
-        bar.tintColor = [self accentColor];
-        bar.titleTextAttributes = @{NSForegroundColorAttributeName: [self textColor]};
-    } else if (skeuo) {
+    if (skeuo) {
         UIColor *top = dark ? [UIColor colorWithRed:0.22 green:0.24 blue:0.28 alpha:1.0] : [UIColor colorWithRed:0.45 green:0.56 blue:0.71 alpha:1.0];
         UIColor *bot = dark ? [UIColor colorWithRed:0.09 green:0.10 blue:0.13 alpha:1.0] : [UIColor colorWithRed:0.21 green:0.33 blue:0.51 alpha:1.0];
         [bar setBackgroundImage:[ThemeManager gradientImageWithTop:top bottom:bot height:44] forBarMetrics:UIBarMetricsDefault];
@@ -199,11 +184,7 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     BOOL dark = (self.colorTheme == MICColorThemeDark);
     BOOL skeuo = (self.designStyle == MICDesignStyleSkeuomorphic) && !self.betaDesignEnabled;
 
-    if (self.betaDesignEnabled) {
-        UIColor *bgCol = dark ? [UIColor colorWithRed:0.13 green:0.12 blue:0.15 alpha:1.0] : [UIColor colorWithRed:0.953 green:0.929 blue:0.969 alpha:1.0];
-        tab.tabBar.backgroundImage = [ThemeManager solidImageWithColor:bgCol];
-        tab.tabBar.tintColor = [self accentColor];
-    } else if (skeuo) {
+    if (skeuo) {
         tab.tabBar.backgroundImage = [ThemeManager gradientImageWithTop:[UIColor colorWithWhite:0.20 alpha:1.0] bottom:[UIColor colorWithWhite:0.05 alpha:1.0] height:49];
         tab.tabBar.tintColor = [UIColor colorWithRed:0.35 green:0.72 blue:1.0 alpha:1.0];
     } else {
@@ -224,12 +205,12 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
 }
 
 - (void)styleSegmentedControl:(UISegmentedControl *)seg {
+    BOOL darkOrSkeuo = (self.colorTheme == MICColorThemeDark || self.designStyle == MICDesignStyleSkeuomorphic);
     if (self.betaDesignEnabled) {
         seg.tintColor = [self accentColor];
         [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: [self textColor], NSFontAttributeName: [UIFont systemFontOfSize:13]} forState:UIControlStateNormal];
         [seg setTitleTextAttributes:@{NSForegroundColorAttributeName: [self onPrimaryContainerColor], NSFontAttributeName: [UIFont boldSystemFontOfSize:13]} forState:UIControlStateSelected];
     } else {
-        BOOL darkOrSkeuo = (self.colorTheme == MICColorThemeDark || self.designStyle == MICDesignStyleSkeuomorphic);
         seg.tintColor = darkOrSkeuo ? [UIColor whiteColor] : [self accentColor];
         UIColor *norm = darkOrSkeuo ? [UIColor whiteColor] : [self accentColor];
         UIColor *sel = darkOrSkeuo ? [UIColor blackColor] : [UIColor whiteColor];
@@ -261,13 +242,6 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     fab.backgroundColor = [self primaryContainerColor];
     [fab setTitleColor:[self onPrimaryContainerColor] forState:UIControlStateNormal];
     CGFloat bottomInset = tv.contentInset.bottom;
-    if ([tv respondsToSelector:@selector(adjustedContentInset)]) {
-        UIEdgeInsets ins = UIEdgeInsetsZero;
-        NSMethodSignature *sig = [tv methodSignatureForSelector:@selector(adjustedContentInset)];
-        NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
-        [inv setSelector:@selector(adjustedContentInset)]; [inv setTarget:tv]; [inv invoke]; [inv getReturnValue:&ins];
-        bottomInset = ins.bottom;
-    }
     CGFloat x = tv.bounds.size.width - 72.0;
     CGFloat y = tv.contentOffset.y + tv.bounds.size.height - bottomInset - 72.0;
     fab.frame = CGRectMake(x, y, 56.0, 56.0);
@@ -285,17 +259,66 @@ static NSString *const kPrefBetaEnabled = @"mic_beta_enabled";
     cell.backgroundColor = [UIColor clearColor];
     cell.contentView.backgroundColor = [UIColor clearColor];
     if (!card) {
-        card = [[UIView alloc] initWithFrame:CGRectInset(cell.contentView.bounds, 10, 4)];
+        card = [[UIView alloc] initWithFrame:CGRectInset(cell.contentView.bounds, 12, 5)];
         card.tag = 9001;
         card.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         card.layer.cornerRadius = 16.0;
         card.layer.borderWidth = 1.0;
         [cell.contentView insertSubview:card atIndex:0];
     }
-    card.frame = CGRectInset(cell.contentView.bounds, 10, 4);
+    card.frame = CGRectInset(cell.contentView.bounds, 12, 5);
     card.backgroundColor = [self cellBackgroundColor];
     card.layer.borderColor = [self outlineColor].CGColor;
     return card;
+}
+
+- (void)configureMD3Cell:(UITableViewCell *)cell title:(NSString *)title subtitle:(NSString *)subtitle badge:(NSString *)badge {
+    UIView *card = [self prepareMD3CardInCell:cell];
+    if (!self.betaDesignEnabled) {
+        cell.textLabel.hidden = NO;
+        cell.detailTextLabel.hidden = NO;
+        cell.textLabel.text = title;
+        cell.detailTextLabel.text = subtitle;
+        return;
+    }
+    cell.textLabel.hidden = YES;
+    cell.detailTextLabel.hidden = YES;
+    cell.accessoryType = UITableViewCellAccessoryNone;
+
+    UILabel *tLbl = (UILabel *)[card viewWithTag:9002];
+    UILabel *sLbl = (UILabel *)[card viewWithTag:9003];
+    UILabel *bLbl = (UILabel *)[card viewWithTag:9004];
+    if (!tLbl) {
+        tLbl = [[UILabel alloc] initWithFrame:CGRectZero];
+        tLbl.tag = 9002; tLbl.font = [UIFont boldSystemFontOfSize:15]; tLbl.numberOfLines = 2; tLbl.backgroundColor = [UIColor clearColor];
+        tLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        [card addSubview:tLbl];
+
+        sLbl = [[UILabel alloc] initWithFrame:CGRectZero];
+        sLbl.tag = 9003; sLbl.font = [UIFont systemFontOfSize:12]; sLbl.backgroundColor = [UIColor clearColor];
+        sLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        [card addSubview:sLbl];
+
+        bLbl = [[UILabel alloc] initWithFrame:CGRectZero];
+        bLbl.tag = 9004; bLbl.font = [UIFont boldSystemFontOfSize:11]; bLbl.textAlignment = NSTextAlignmentCenter;
+        bLbl.layer.cornerRadius = 10.0; bLbl.clipsToBounds = YES;
+        bLbl.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
+        [card addSubview:bLbl];
+    }
+    CGFloat cw = card.bounds.size.width;
+    CGFloat badgeW = badge.length > 0 ? 58.0 : 0.0;
+    tLbl.frame = CGRectMake(14, 10, cw - 28 - badgeW, 34);
+    sLbl.frame = CGRectMake(14, 46, cw - 28, 16);
+    bLbl.frame = CGRectMake(cw - 14 - badgeW, 14, badgeW, 22);
+
+    tLbl.text = title;
+    tLbl.textColor = [self textColor];
+    sLbl.text = subtitle;
+    sLbl.textColor = [self secondaryTextColor];
+    bLbl.hidden = (badge.length == 0);
+    bLbl.text = badge;
+    bLbl.backgroundColor = [self primaryContainerColor];
+    bLbl.textColor = [self onPrimaryContainerColor];
 }
 
 @end
